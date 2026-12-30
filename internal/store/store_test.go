@@ -1,0 +1,106 @@
+package store
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/YlanAllouche/perchkit/internal/model"
+	"github.com/aws/aws-sdk-go-v2/aws"
+)
+
+// Exercise the AWS SDK serialization and partition layout entirely in memory.
+type transport func(string, string) string
+
+func (f transport) Do(req *http.Request) (*http.Response, error) {
+	b, err := io.ReadAll(req.Body)
+	if err != nil {
+		return nil, err
+	}
+	body := f(req.Header.Get("X-Amz-Target"), string(b))
+	return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{"Content-Type": []string{"application/x-amz-json-1.0"}}}, nil
+}
+func testStore(f transport) *Store {
+	return New(aws.Config{Region: "ca-central-1", Credentials: aws.AnonymousCredentials{}, HTTPClient: f}, "test-table")
+}
+
+func TestShareDigestAndAtomicSession(t *testing.T) {
+	var put, txn string
+	s := testStore(func(op, body string) string {
+		switch {
+		case strings.HasSuffix(op, ".PutItem"):
+			put = body
+		case strings.HasSuffix(op, ".TransactWriteItems"):
+			txn = body
+		default:
+			t.Fatalf("unexpected operation %s", op)
+		}
+		return "{}"
+	})
+	ctx := context.Background()
+	sh, token, err := s.NewShare(ctx, model.Share{Slug: "party", MaxUses: 1, Recipient: "guest", Uses: 98})
+	if err != nil || sh.ID == "" || sh.Uses != 0 || len(token) < 40 || !strings.HasPrefix(token, sh.ID+".") {
+		t.Fatalf("mint: %v", err)
+	}
+	session, err := s.Redeem(ctx, sh.Slug, token)
+	if err != nil || len(session) < 20 || strings.Contains(put+txn, token) || strings.Contains(txn, session) {
+		t.Fatalf("bearer token in storage or invalid redemption: %v", err)
+	}
+	for _, v := range []string{digest(token), "SHARES#party", "SHARE#" + sh.ID} {
+		if !strings.Contains(put, v) || !strings.Contains(txn, v) {
+			t.Errorf("missing field %q", v)
+		}
+	}
+	for _, v := range []string{digest(session), "SESSIONS#party", "maxUses", "expiresAt", "revoked", "ConditionExpression"} {
+		if !strings.Contains(txn, v) {
+			t.Errorf("missing exchange check %q", v)
+		}
+	}
+	var transaction struct{ TransactItems []map[string]json.RawMessage }
+	if err := json.Unmarshal([]byte(txn), &transaction); err != nil || len(transaction.TransactItems) != 2 ||
+		transaction.TransactItems[0]["Update"] == nil || transaction.TransactItems[1]["Put"] == nil {
+		t.Fatal("use count and session must be committed together")
+	}
+}
+func TestSessionExpiryAndRevocation(t *testing.T) {
+	now := time.Now().Unix()
+	for _, c := range []struct {
+		name        string
+		revoked     bool
+		expiry, ttl int64
+		slug        string
+		valid       bool
+	}{
+		{"no expiry", false, 0, now + 120, "demo", true},
+		{"active", false, now + 120, now + 120, "demo", true},
+		{"revoked", true, now + 120, now + 120, "demo", false},
+		{"expired share", false, now, now + 120, "demo", false},
+		{"expired session", false, now + 120, now, "demo", false},
+		{"different app", false, now + 120, now + 120, "other", false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			s := testStore(func(op, body string) string {
+				if !strings.HasSuffix(op, ".GetItem") || !strings.Contains(body, `"ConsistentRead":true`) {
+					t.Fatal("expected consistent read")
+				}
+				if strings.Contains(body, "SESSIONS#demo") {
+					return fmt.Sprintf(`{"Item":{"shareId":{"S":"id"},"ttl":{"N":"%d"}}}`, c.ttl)
+				}
+				if !strings.Contains(body, "SHARES#demo") || !strings.Contains(body, "SHARE#id") {
+					t.Fatal("incorrect grant lookup")
+				}
+				return fmt.Sprintf(`{"Item":{"id":{"S":"id"},"slug":{"S":"%s"},"revoked":{"BOOL":%t},"expiresAt":{"N":"%d"},"recipient":{"S":"guest"}}}`, c.slug, c.revoked, c.expiry)
+			})
+			grant, err := s.Session(t.Context(), "demo", "session")
+			if c.valid && (err != nil || grant.Recipient != "guest") || !c.valid && !errors.Is(err, ErrNotFound) {
+				t.Fatalf("session: %v, %v", grant, err)
+			}
+		})
+	}
+}
