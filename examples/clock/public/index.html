@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UTC · Perchkit clock</title>
+<style>
+body{display:grid;place-items:center;min-height:100svh;margin:0;background:#102c2a;color:#fff8e4;font:1rem/1.5 system-ui}
+main{width:min(85%,42rem)}h1{color:#c0e98a;font-size:1rem;letter-spacing:.14em}
+output{display:block;font:clamp(2rem,13vw,7rem)/1.4 ui-monospace,monospace}
+button{border:0;border-radius:2rem;color:#102c2a;background:#c0e98a;padding:.9rem 1.5rem;font-weight:bold;cursor:pointer}
+p{margin:1rem 0 2rem;opacity:.8}
+</style>
+<main>
+<h1>PERCHKIT &nbsp; / &nbsp; UTC</h1>
+<output>--:--:--</output>
+<p>The time of the last response from AWS Lambda.</p>
+<button>Check again ↗</button>
+</main>
+<script type="module">
+const button = document.querySelector('button')
+const display = document.querySelector('output')
+async function check() {
+  button.disabled = true
+  try {
+    const res = await fetch('./api/time')
+    if (!res.ok) throw Error()
+    display.textContent = (await res.json()).utc.slice(11, 19)
+  } catch {
+    display.textContent = 'Offline'
+  } finally {
+    button.disabled = false
+  }
+}
+button.onclick = check
+check()
+</script>
+</html>

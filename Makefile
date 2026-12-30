@@ -16,4 +16,10 @@ tailnet:
 
 test:
 	$(GO) test ./...
-	node --test infra/tests/*.test.cjs
+	node --test infra/tests/*.test.cjs internal/store/*.test.mjs examples/rsvp/*.test.mjs
+
+.PHONY: install
+install: cli
+	install -Dm755 bin/perchkit "$(HOME)/.local/bin/perchkit"
+	install -Dm644 skills/perchkit/SKILL.md "$(HOME)/.codex/skills/perchkit/SKILL.md"
+	install -Dm644 skills/perchkit/agents/openai.yaml "$(HOME)/.codex/skills/perchkit/agents/openai.yaml"
