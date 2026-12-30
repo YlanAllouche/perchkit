@@ -119,3 +119,14 @@ func TestNavigation(t *testing.T) {
 		t.Fatal("accepted unrelated log")
 	}
 }
+
+func TestPublicModeResetsPrivateFallback(t *testing.T) {
+	c := client{profile: profile{URL: "https://example.org"}}
+	a := model.App{Access: "link", Slug: "clock", SPA: true}
+	if err := c.configure(&a, "public", nil); err != nil || a.SPA {
+		t.Fatalf("public fallback: %+v %v", a, err)
+	}
+	if err := c.configure(&a, "public", options{"spa": "true"}); err == nil {
+		t.Fatal("accepted unsupported public SPA fallback")
+	}
+}
