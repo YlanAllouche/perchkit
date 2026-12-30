@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Hello from Perchkit</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #fbf7eb;
+        color: #173d35;
+        font:
+          18px/1.5 system-ui,
+          sans-serif;
+      }
+      .page {
+        max-width: 1380px;
+        padding: clamp(20px, 5vw, 72px);
+        margin: auto;
+        min-height: 100svh;
+        display: flex;
+        flex-direction: column;
+      }
+      header,
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1em;
+      }
+      header {
+        font-weight: 760;
+        font-size: 22px;
+        letter-spacing: -1px;
+      }
+      .name,
+      a {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+      }
+      a {
+        color: inherit;
+        font:
+          600 15px/1 system-ui,
+          sans-serif;
+        letter-spacing: 0;
+        text-decoration: none;
+        padding: 10px 0;
+      }
+      a:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: center;
+        gap: 2rem;
+        flex: 1;
+        padding: clamp(36px, 6vw, 90px) 0;
+      }
+      .label,
+      footer {
+        font:
+          600 12px/1.4 ui-monospace,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 1.8px;
+      }
+      .label {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .label:before {
+        content: '';
+        height: 9px;
+        width: 9px;
+        background: #16866c;
+        border-radius: 50%;
+        box-shadow: 0 0 0 4px #dcebd9;
+      }
+      h1 {
+        font:
+          normal clamp(60px, 8vw, 112px) / 0.95 Georgia,
+          serif;
+        letter-spacing: -0.067em;
+        margin: 0.27em 0 0.3em;
+      }
+      h1 i {
+        color: #00715f;
+      }
+      p {
+        max-width: 25em;
+        color: #45645b;
+        margin: 0;
+        font-size: clamp(16px, 1.5vw, 20px);
+      }
+      .art {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      footer {
+        border-top: 1px solid #c4cbbc;
+        color: #52665c;
+        padding-top: 24px;
+        font-size: 11px;
+        letter-spacing: 1.3px;
+      }
+      @media (max-width: 760px) {
+        main {
+          grid-template-columns: 1fr;
+          gap: 20px;
+        }
+        h1 {
+          font-size: clamp(60px, 12vw, 88px);
+        }
+        .art {
+          max-width: 420px;
+          justify-self: center;
+        }
+        footer {
+          font-size: 10px;
+        }
+        footer span:last-child {
+          text-align: right;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <div class="name">
+          <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+            <path fill="#126953" d="M1 30 9 13H2Q10 11 15 4Q22 -3 27 6L32 10H26Q25 24 12 24L9 30Z" />
+            <circle cx="22" cy="7" r="1.6" fill="white" /></svg
+          >Perchkit
+        </div>
+        <a href="https://github.com/YlanAllouche/perchkit"
+          >View on GitHub <span aria-hidden="true">↗</span></a
+        >
+      </header>
+      <main>
+        <div>
+          <span class="label">Deployment live</span>
+          <h1>Hello from<br /><i>Perchkit.</i></h1>
+          <p>
+            This little bird made it from a local folder to the public web. You’re looking at a static site
+            published with Perchkit on AWS.
+          </p>
+        </div>
+        <svg
+          class="art"
+          role="img"
+          aria-label="A teal and golden bird perched above a coastal landscape at sunset"
+          viewBox="0 0 560 500"
+        >
+          <defs>
+            <clipPath id="sunset"><circle cx="292" cy="247" r="220" /></clipPath>
+            <pattern id="sea" width="56" height="14" patternUnits="userSpaceOnUse">
+              <path d="M0 6h32m4 0h12" stroke="#8fc4b0" stroke-width="2" />
+            </pattern>
+          </defs>
+          <g clip-path="url(#sunset)">
+            <path fill="#dbe9ce" d="M0 0h560v500H0z" />
+            <circle cx="408" cy="157" r="72" fill="#ffbc52" />
+            <path d="M60 285q90-133 226-58t260-44v310H60" fill="#accfae" />
+            <path d="M30 365q134-9 228-83t308-50v270H30" fill="#76ac95" />
+            <path d="M0 319h560v181H0z" fill="#398d7d" />
+            <path d="M0 319h560v181H0z" fill="url(#sea)" />
+            <path d="M140 408q138 8 207-35t206-48v175H140" fill="#176552" />
+          </g>
+          <path
+            d="M36 370C267 289 327 409 534 278"
+            fill="none"
+            stroke="#163e35"
+            stroke-width="10"
+            stroke-linecap="round"
+          />
+          <path d="M403 335q-4-41 35-68 6 46-35 68m55-24q37 32 78 7-32-27-78-7" fill="#163e35" />
+          <path
+            d="m249 276 9 66 17 7m28-72 10 68 17 6"
+            fill="none"
+            stroke="#163e35"
+            stroke-width="6"
+            stroke-linecap="round"
+          />
+          <path fill="#173f37" d="m190 204-91 201 45-29-11 30 100-117z" />
+          <path fill="#006957" d="M139 302q40-131 115-181 68-47 108 12l46 28-46 3q-16 179-145 127l-41 22z" />
+          <path fill="#ffbb45" d="M362 164q-15 169-145 127 36-104 145-127" />
+          <path fill="#173f37" d="M139 302q47-135 163-112-35 125-163 112" />
+          <path fill="#429e82" d="M161 288q36-77 112-86-40 73-112 86" />
+          <circle cx="322" cy="142" r="16" fill="#fff8e9" />
+          <circle cx="325" cy="142" r="9" fill="#173f37" />
+          <path fill="#173f37" d="m362 133 46 28-46 3z" />
+          <path
+            d="M96 142q20-3 28 10 6-18 26-23m-5-33q14-1 21 8 3-13 19-18"
+            stroke="#176552"
+            stroke-width="4"
+            fill="none"
+            stroke-linecap="round"
+          />
+        </svg>
+      </main>
+      <footer><span>Perchkit · Welcome</span><span>Static HTML &amp; SVG</span></footer>
+    </div>
+  </body>
+</html>
