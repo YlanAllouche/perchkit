@@ -109,3 +109,13 @@ func TestDoNotIgnoreSecurityFlags(t *testing.T) {
 		}
 	}
 }
+
+func TestNavigation(t *testing.T) {
+	e, ok := parseNav("request-id PK_NAV "+`{"slug":"site","status":200,"browser":"Firefox","os":"Linux","actor":"untrusted"}`+"\n", "id", 1000)
+	if !ok || e.At != 1 || e.Kind != "navigation" || e.Slug != "site" || e.Actor != "" {
+		t.Fatal(e)
+	}
+	if _, ok := parseNav("runtime error", "", 0); ok {
+		t.Fatal("accepted unrelated log")
+	}
+}

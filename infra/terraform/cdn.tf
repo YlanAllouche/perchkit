@@ -45,6 +45,13 @@ resource "aws_cloudfront_distribution" "apps" {
     compress                   = true
     cache_policy_id            = data.aws_cloudfront_cache_policy.disabled.id
     response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security.id
+    dynamic "function_association" {
+      for_each = aws_cloudfront_function.navigation
+      content {
+        event_type   = "viewer-response"
+        function_arn = function_association.value.arn
+      }
+    }
     function_association {
       event_type   = "viewer-request"
       function_arn = aws_cloudfront_function.index.arn
@@ -75,4 +82,24 @@ resource "aws_s3_bucket_policy" "public_via_cdn" {
     { Effect = "Deny", Principal = "*", Action = "s3:*", Resource = [aws_s3_bucket.files.arn, "${aws_s3_bucket.files.arn}/*"], Condition = { Bool = { "aws:SecureTransport" = "false" } } }
   ] })
   depends_on = [aws_s3_bucket_public_access_block.files]
+}
+
+variable "static_activity" {
+  type        = bool
+  default     = true
+  description = "Collect minimal best-effort records for static HTML responses."
+}
+resource "aws_cloudwatch_log_group" "navigation" {
+  count             = var.static_activity ? 1 : 0
+  region            = "us-east-1"
+  name              = "/aws/cloudfront/function/perchkit-navigation"
+  retention_in_days = 30
+}
+resource "aws_cloudfront_function" "navigation" {
+  count      = var.static_activity ? 1 : 0
+  name       = "perchkit-navigation"
+  runtime    = "cloudfront-js-2.0"
+  publish    = true
+  code       = file("${path.module}/navigation.js")
+  depends_on = [aws_cloudwatch_log_group.navigation]
 }
