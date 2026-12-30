@@ -1,0 +1,4 @@
+interface:
+  display_name: "Perchkit"
+  short_description: "Publish sites, manage links and inspect AWS apps"
+  default_prompt: "Use $perchkit to deploy this application and verify its URL."
