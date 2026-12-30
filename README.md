@@ -69,6 +69,7 @@ perchkit rollback notes --version VERSION
 perchkit activity notes --since 7d
 perchkit audit notes
 perchkit stats --since 1d
+perchkit costs
 perchkit logs notes --since 1h
 perchkit expire notes --expires 24h
 perchkit remove notes

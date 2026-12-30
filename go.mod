@@ -9,6 +9,7 @@ require (
 	github.com/aws/aws-sdk-go-v2 v1.51.5
 	github.com/aws/aws-sdk-go-v2/config v1.34.6
 	github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue v1.21.36
+	github.com/aws/aws-sdk-go-v2/service/budgets v1.56.6
 	github.com/aws/aws-sdk-go-v2/service/cloudfront v1.81.4
 	github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs v1.96.4
 	github.com/aws/aws-sdk-go-v2/service/dynamodb v1.76.6

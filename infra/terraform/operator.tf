@@ -23,3 +23,7 @@ output "operator_policy" {
     { Effect = "Allow", Action = ["logs:FilterLogEvents", "logs:GetLogEvents", "logs:DescribeLogStreams", "logs:PutRetentionPolicy"], Resource = "arn:aws:logs:${local.region}:${local.account}:log-group:/aws/lambda/perchkit-app-*" }
   ] })
 }
+output "private_gateway_policy" {
+  description = "Permissions for a dedicated private host. The public origin secret remains in the Lambda environment."
+  value       = aws_iam_role_policy.gateway.policy
+}

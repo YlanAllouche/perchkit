@@ -45,6 +45,8 @@ perchkit doctor
 
 The profile goes under the OS user configuration directory, or a file specified by PERCHKIT_CONFIG. Add other app names to apps_with_data before first deploying data-enabled backends. Other functions have logging permissions only. Configure an AWS budget, app function log retention and storage cleanup based on usage. The infrastructure module creates billable resources. Account budgets send alerts and do not enforce a cap.
 
+Set budgetName in the profile and grant budgets:ViewBudget for that budget ARN to use `perchkit costs`. Amounts reflect the configured AWS budget and may include other workloads. A null forecast means AWS has no forecast yet.
+
 The direct S3 path uses CloudFront origin access control. HTTP API Gateway has a public endpoint and requires a distribution-supplied header checked by the gateway before dispatch. Direct requests may incur metered gateway charges even when rejected. There is no caching on protected routes.
 
 ## Optional tailnet gateway

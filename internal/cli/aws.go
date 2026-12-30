@@ -32,11 +32,12 @@ import (
 type client struct {
 	*store.Store
 	profile
-	cfg   aws.Config
-	files *s3.Client
-	db    *dynamodb.Client
-	fn    *lambda.Client
-	actor string
+	cfg     aws.Config
+	files   *s3.Client
+	db      *dynamodb.Client
+	fn      *lambda.Client
+	actor   string
+	account string
 }
 
 func connect(ctx context.Context, p profile) (*client, error) {
@@ -52,7 +53,7 @@ func connect(ctx context.Context, p profile) (*client, error) {
 	if err != nil {
 		return nil, fmt.Errorf("AWS session unavailable: %w", err)
 	}
-	return &client{Store: store.New(cfg, p.Table), profile: p, cfg: cfg, files: s3.NewFromConfig(cfg), db: dynamodb.NewFromConfig(cfg), fn: lambda.NewFromConfig(cfg), actor: aws.ToString(id.Arn)}, nil
+	return &client{Store: store.New(cfg, p.Table), profile: p, cfg: cfg, files: s3.NewFromConfig(cfg), db: dynamodb.NewFromConfig(cfg), fn: lambda.NewFromConfig(cfg), actor: aws.ToString(id.Arn), account: aws.ToString(id.Account)}, nil
 }
 
 func (c *client) record(ctx context.Context, a model.App, kind, shareID string) error {
