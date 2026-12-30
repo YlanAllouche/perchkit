@@ -1,0 +1,111 @@
+package cli
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/YlanAllouche/perchkit/internal/model"
+)
+
+func TestDryRunWithoutCredentials(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("PERCHKIT_CONFIG", filepath.Join(root, "absent"))
+	if err := os.WriteFile(filepath.Join(root, "hello.html"), []byte("<h1>private</h1>"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var output bytes.Buffer
+	if err := Run(context.Background(), []string{"--json", "deploy", filepath.Join(root, "hello.html"), "--name", "test", "--dry-run", "--access=link"}, &output); err != nil {
+		t.Fatal(err)
+	}
+	var result struct{ Name, Access string }
+	if err := json.Unmarshal(output.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if result.Name != "test" || result.Access != "link" || bytes.Contains(output.Bytes(), []byte("private")) {
+		t.Fatal(output.String())
+	}
+}
+
+func TestLocations(t *testing.T) {
+	p := profile{URL: "https://public.example", TailnetURL: "https://apps.example.ts.net"}
+	for _, tc := range []struct {
+		app  model.App
+		want string
+	}{
+		{model.App{Access: "public"}, "https://public.example/demo/"},
+		{model.App{Access: "link"}, "https://public.example/s/demo/"},
+		{model.App{Access: "tailnet-link"}, "https://apps.example.ts.net/demo/"},
+		{model.App{Access: "me", Host: "notes"}, "https://notes.example.ts.net/"},
+		{model.App{Access: "team"}, ""},
+		{model.App{Access: "other"}, ""},
+		{model.App{Access: "public", ExpiresAt: 1234}, ""},
+	} {
+		tc.app.Slug = "demo"
+		got, err := p.location(tc.app)
+		if got != tc.want || (err == nil) != (tc.want != "") {
+			t.Errorf("%+v got %q %v", tc.app, got, err)
+		}
+	}
+}
+
+func TestConfigureDefaultAndPreservation(t *testing.T) {
+	c := client{profile: profile{DefaultAccess: "public", URL: "https://example.com"}}
+	for _, tc := range []struct{ before, want string }{{"", "public"}, {"link", "link"}} {
+		a := model.App{Slug: "demo", Access: tc.before}
+		if err := c.configure(&a, "", nil); err != nil {
+			t.Fatal(err)
+		}
+		if a.Access != tc.want {
+			t.Fatal(a.Access)
+		}
+	}
+}
+
+func TestDuration(t *testing.T) {
+	t1 := time.Now().Add(7 * 24 * time.Hour)
+	d, err := relativeTime("7d", true)
+	if err != nil || d < t1.Unix() || d > t1.Unix()+1 {
+		t.Fatal(d, err)
+	}
+	for _, bad := range []string{"-5h", "-30d", "0d", "1sec", "abcd", "1ns"} {
+		if _, err := relativeTime(bad, true); err == nil {
+			t.Error(bad)
+		}
+	}
+}
+
+func TestProfile(t *testing.T) {
+	root := t.TempDir()
+	file := filepath.Join(root, "in.json")
+	out := filepath.Join(root, "profile", "config.json")
+	if err := os.WriteFile(file, []byte(`{"url":"https://example.com/","region":"region","table":"t","bucket":"b","extraSecret":"redact me"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := initProfile(file, out); err != nil {
+		t.Fatal(err)
+	}
+	p, err := loadProfile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.URL != "https://example.com" || p.DefaultAccess != "public" {
+		t.Fatal(p)
+	}
+	raw, err := os.ReadFile(out)
+	if err != nil || bytes.Contains(raw, []byte("redact me")) {
+		t.Fatal("profile should not adopt unknown credentials")
+	}
+}
+
+func TestDoNotIgnoreSecurityFlags(t *testing.T) {
+	for _, tc := range []struct{ command, option string }{{"share", "access"}, {"remove", "dry-run"}, {"expire", "access"}, {"deploy", "recipient"}} {
+		if err := validateOptions(tc.command, options{tc.option: "test"}); err == nil {
+			t.Errorf("ignored --%s on %s", tc.option, tc.command)
+		}
+	}
+}
