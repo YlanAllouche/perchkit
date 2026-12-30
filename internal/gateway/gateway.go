@@ -1,0 +1,270 @@
+// Package gateway serves app releases to both private and public clients.
+package gateway
+
+import (
+	"context"
+	"crypto/subtle"
+	"encoding/base64"
+	"errors"
+	"log"
+	"mime"
+	"net/http"
+	"net/url"
+	"path"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/YlanAllouche/perchkit/internal/model"
+	"github.com/YlanAllouche/perchkit/internal/store"
+	"github.com/aws/aws-lambda-go/events"
+)
+
+type Request = events.APIGatewayV2HTTPRequest
+type Response = events.APIGatewayV2HTTPResponse
+type Repository interface {
+	App(context.Context, string) (model.App, error)
+	Record(context.Context, model.Event) error
+	Session(context.Context, string, string) (model.Share, error)
+	Redeem(context.Context, string, string) (string, error)
+}
+type Backend interface {
+	Asset(context.Context, string) ([]byte, error)
+	Invoke(context.Context, string, Request) (Response, error)
+}
+type Gateway struct {
+	Repo             Repository
+	Backend          Backend
+	Secret           string
+	Owners           []string
+	DisableAnalytics bool
+}
+
+// Only private listeners may supply an Identity, after WhoIs resolution.
+type Identity struct {
+	Login, Node, Name, OS string
+	Service, Mount        string
+}
+
+func (id *Identity) matches(allowed []string) bool {
+	for _, v := range allowed {
+		if v != "" && (id.Node == v || id.Login != "" && strings.EqualFold(v, id.Login)) {
+			return true
+		}
+	}
+	return false
+}
+func (g *Gateway) allowed(a model.App, id *Identity, shared bool) bool {
+	if id == nil {
+		return shared && a.Access == "link" || !shared && a.Access == "public"
+	}
+	if id.Node == "" || id.Mount != "" && a.Host != id.Service || id.Mount == "" && a.Host != "" {
+		return false
+	}
+	switch a.Access {
+	case "tailnet", "tailnet-link":
+		return true
+	case "team":
+		return id.matches(a.Allowed) || id.matches(g.Owners)
+	case "me":
+		return id.matches(g.Owners)
+	}
+	return false
+}
+
+var slugPattern = regexp.MustCompile("^[a-z0-9][a-z0-9-]{0,62}$")
+
+func route(raw string, id *Identity) (slug, base, relative string, shared, ok bool) {
+	if !strings.HasPrefix(raw, "/") || strings.Contains(strings.ToLower(raw), "%2f") {
+		return
+	}
+	p, err := url.PathUnescape(raw)
+	if err != nil || strings.ContainsAny(p, "\\%\x00\r\n") || strings.Contains(p, "//") || path.Clean(p) != strings.TrimSuffix(p, "/") && p != "/" {
+		return
+	}
+	rest := strings.TrimPrefix(p, "/")
+	if id != nil && id.Mount != "" {
+		slug = id.Mount
+		base = "/"
+		relative = rest
+	} else {
+		shared = id == nil && strings.HasPrefix(rest, "s/")
+		if shared {
+			rest = strings.TrimPrefix(rest, "s/")
+		}
+		slug, relative, _ = strings.Cut(rest, "/")
+		base = "/" + slug + "/"
+		if shared {
+			base = "/s" + base
+		}
+	}
+	ok = slugPattern.MatchString(slug)
+	return
+}
+func status(code int) Response { return Response{StatusCode: code, Headers: map[string]string{}} }
+func harden(r *Response) {
+	if r.Headers == nil {
+		r.Headers = map[string]string{}
+	}
+	r.Headers["cache-control"] = "private, no-store"
+	r.Headers["x-content-type-options"] = "nosniff"
+	r.Headers["referrer-policy"] = "no-referrer"
+	r.Headers["x-frame-options"] = "DENY"
+}
+func fail(err error) Response {
+	if errors.Is(err, store.ErrNotFound) {
+		return status(404)
+	}
+	log.Printf("backend failure (%T)", err)
+	return status(502)
+}
+func (g *Gateway) Public(ctx context.Context, r Request) (Response, error) {
+	if g.Secret == "" || subtle.ConstantTimeCompare([]byte(g.Secret), []byte(r.Headers["x-perchkit-origin"])) != 1 {
+		return status(403), nil
+	}
+	return g.Serve(ctx, r, nil), nil
+}
+
+func (g *Gateway) Serve(ctx context.Context, r Request, id *Identity) (out Response) {
+	defer harden(&out)
+	start := time.Now()
+	slug, base, rel, shared, ok := route(r.RawPath, id)
+	if !ok {
+		return status(404)
+	}
+	method := r.RequestContext.HTTP.Method
+	api := rel == "api" || strings.HasPrefix(rel, "api/")
+	if id == nil && !shared && !api {
+		return status(404)
+	}
+	a, err := g.Repo.App(ctx, slug)
+	if err != nil {
+		return fail(err)
+	}
+	if a.Slug != slug {
+		return status(404)
+	}
+	e := model.Event{Slug: slug, Version: a.Version, Kind: "asset", At: start.Unix(), Method: method, Route: "/asset"}
+	if api {
+		e.Kind = "api"
+		e.Route = "/api/*"
+	} else if rel == "_open" {
+		e.Kind = "invite"
+		e.Route = "/_open"
+	} else if rel == "" || rel == "index.html" || strings.Contains(r.Headers["accept"], "text/html") {
+		e.Kind = "navigation"
+		e.Route = "/"
+	}
+	if id != nil {
+		e.Actor = id.Login
+		e.Device = id.Name
+		e.DeviceID = id.Node
+		e.OS = id.OS
+	}
+	browser(&e, r.Headers["user-agent"])
+	defer func() {
+		if method == "HEAD" {
+			out.Body = ""
+		}
+		if g.DisableAnalytics {
+			return
+		}
+		e.Status = out.StatusCode
+		e.DurationMS = time.Since(start).Milliseconds()
+		e.Bytes = int64(len(out.Body))
+		if out.IsBase64Encoded {
+			e.Bytes = int64(base64.StdEncoding.DecodedLen(len(out.Body)) - len(out.Body) + len(strings.TrimRight(out.Body, "=")))
+		}
+		telemetry, cancel := context.WithTimeout(ctx, 2*time.Second)
+		defer cancel()
+		if err := g.Repo.Record(telemetry, e); err != nil {
+			log.Printf("activity write failed (%T)", err)
+		}
+	}()
+	if !g.allowed(a, id, shared) || a.ExpiresAt != 0 && a.ExpiresAt <= start.Unix() {
+		e.Kind = "denied"
+		return status(404)
+	}
+	if method != "GET" && method != "HEAD" {
+		if site := r.Headers["sec-fetch-site"]; site != "" && site != "same-origin" {
+			return status(403)
+		}
+		if origin := r.Headers["origin"]; origin != "" {
+			u, err := url.Parse(a.URL)
+			if err != nil || origin != "https://"+u.Host {
+				return status(403)
+			}
+		}
+	}
+	if rel == "" && !strings.HasSuffix(r.RawPath, "/") {
+		out = status(308)
+		out.Headers["location"] = base
+		return
+	}
+	var share model.Share
+	if a.Access == "link" || a.Access == "tailnet-link" {
+		if rel == "_open" {
+			return g.open(ctx, r, base, &e)
+		}
+		req := http.Request{Header: http.Header{"Cookie": r.Cookies}}
+		cookie, err := req.Cookie(cookieName(slug))
+		if err != nil {
+			e.Kind = "denied"
+			return status(404)
+		}
+		share, err = g.Repo.Session(ctx, slug, cookie.Value)
+		if err != nil {
+			e.Kind = "denied"
+			return fail(err)
+		}
+		e.ShareID = share.ID
+	}
+	if api {
+		if a.Function == "" {
+			return status(404)
+		}
+		return g.invoke(ctx, r, a, rel, share, e.Actor)
+	}
+	if method != "GET" && method != "HEAD" {
+		return status(405)
+	}
+	if rel == "" || strings.HasSuffix(rel, "/") {
+		rel += "index.html"
+	}
+	prefix := "releases/" + slug + "/" + a.Version + "/"
+	data, err := g.Backend.Asset(ctx, prefix+rel)
+	if errors.Is(err, store.ErrNotFound) && a.SPA && path.Ext(rel) == "" {
+		rel = "index.html"
+		data, err = g.Backend.Asset(ctx, prefix+rel)
+	}
+	if err != nil {
+		return fail(err)
+	}
+	out = status(200)
+	typ := mime.TypeByExtension(path.Ext(rel))
+	if typ == "" {
+		typ = "application/octet-stream"
+	}
+	out.Headers["content-type"] = typ
+	if method != "HEAD" {
+		out.IsBase64Encoded = true
+		out.Body = base64.StdEncoding.EncodeToString(data)
+	}
+	return
+}
+func browser(e *model.Event, ua string) {
+	for _, b := range []string{"Edg", "Firefox", "Chrome", "Safari", "curl"} {
+		if strings.Contains(ua, b+"/") {
+			e.Browser = b
+			break
+		}
+	}
+	if e.OS == "" {
+		for _, os := range []string{"iPhone", "iPad", "Android", "Windows", "Macintosh", "Linux"} {
+			if strings.Contains(ua, os) {
+				e.OS = os
+				break
+			}
+		}
+	}
+}
