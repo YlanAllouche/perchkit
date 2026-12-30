@@ -7,6 +7,7 @@ output "profile" {
     url            = "https://${aws_cloudfront_distribution.apps.domain_name}"
     appRoleArn     = aws_iam_role.app["_default"].arn
     appRoles       = { for k in var.apps_with_data : k => aws_iam_role.app[k].arn }
+    navigationLogs = try(aws_cloudwatch_log_group.navigation[0].name, "")
     defaultAccess  = "public"
   }
 }
@@ -18,6 +19,7 @@ output "operator_policy" {
     { Effect = "Allow", Action = ["lambda:CreateFunction", "lambda:GetFunction", "lambda:GetFunctionConfiguration", "lambda:UpdateFunctionCode", "lambda:UpdateFunctionConfiguration", "lambda:PublishVersion", "lambda:InvokeFunction", "lambda:DeleteFunction", "lambda:ListVersionsByFunction"], Resource = "${local.lambda_prefix}*" },
     { Effect = "Allow", Action = "iam:PassRole", Resource = [for role in aws_iam_role.app : role.arn], Condition = { StringEquals = { "iam:PassedToService" = "lambda.amazonaws.com" } } },
     { Effect = "Allow", Action = "cloudfront:CreateInvalidation", Resource = aws_cloudfront_distribution.apps.arn },
+    { Effect = "Allow", Action = "logs:FilterLogEvents", Resource = "arn:aws:logs:us-east-1:${local.account}:log-group:/aws/cloudfront/function/perchkit-navigation:*" },
     { Effect = "Allow", Action = ["logs:FilterLogEvents", "logs:GetLogEvents", "logs:DescribeLogStreams", "logs:PutRetentionPolicy"], Resource = "arn:aws:logs:${local.region}:${local.account}:log-group:/aws/lambda/perchkit-app-*" }
   ] })
 }
