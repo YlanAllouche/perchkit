@@ -36,6 +36,7 @@ const usage = `perchkit — publish small apps on AWS
   shares slug | revoke slug --id id
   activity [slug] | audit [slug] | stats [slug] [--since 7d] [--limit 200] [--denied]
   logs slug [--since 1h]             Read app Lambda logs
+  costs                              Read your configured AWS budget
   dashboard                          Start a private operator dashboard on loopback
 
 Add --json for a machine-readable result. The default audience for a new app
@@ -79,7 +80,7 @@ func Run(ctx context.Context, args []string, w io.Writer) error {
 		arg = b.Name
 	} else {
 		switch cmd {
-		case "init", "list", "doctor":
+		case "init", "list", "doctor", "costs":
 			if arg != "" {
 				return fmt.Errorf("%s takes no positional arguments", cmd)
 			}
@@ -131,6 +132,8 @@ func printResult(w io.Writer, v any, o options) error {
 
 func (c *client) execute(ctx context.Context, cmd, slug string, b *deploy.Bundle, o options) (result any, err error) {
 	switch cmd {
+	case "costs":
+		return c.costs(ctx)
 	case "doctor":
 		if _, err := c.Apps(ctx); err != nil {
 			return nil, err

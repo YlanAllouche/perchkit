@@ -123,10 +123,12 @@ func (c *client) configure(a *model.App, access string, o options) error {
 		}
 		a.ExpiresAt = t
 	}
-	if o["spa"] != "" {
-		if a.Access == "public" {
-			return errors.New("SPA fallback is only available on gateway-served apps")
+	if a.Access == "public" {
+		if o["spa"] != "" {
+			return errors.New("SPA fallback requires gateway access, use a hash router for a public static build")
 		}
+		a.SPA = false
+	} else if o["spa"] != "" {
 		a.SPA = true
 	}
 	loc, err := c.location(*a)

@@ -13,6 +13,7 @@ import (
 )
 
 type profile struct {
+	BudgetName     string            `json:"budgetName,omitempty"`
 	NavigationLogs string            `json:"navigationLogs"`
 	Region         string            `json:"region"`
 	Bucket         string            `json:"bucket"`
