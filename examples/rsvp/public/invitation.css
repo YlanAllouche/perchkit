@@ -1,0 +1,109 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 4vw;
+  background: #eedfd3;
+  color: #293475;
+  font:
+    16px/1.55 system-ui,
+    sans-serif;
+}
+main {
+  width: min(1040px, 100%);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #fff9ed;
+  box-shadow: 0 12px 40px #5a1a0514;
+}
+.art {
+  display: grid;
+  align-content: center;
+  background: #f7bbae;
+}
+.art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+section {
+  text-align: center;
+  padding: clamp(20px, 4vw, 52px) 16px;
+}
+.eyebrow,
+footer {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-weight: 650;
+}
+h1 {
+  font:
+    400 clamp(64px, 8vw, 100px) / 0.9 Georgia,
+    serif;
+  letter-spacing: -0.06em;
+  margin: 0.32em auto;
+}
+p {
+  margin: 0.75em auto;
+}
+.divider {
+  color: #de491e;
+  font-size: 27px;
+}
+#message {
+  font-size: 15px;
+}
+button {
+  font:
+    600 15px system-ui,
+    sans-serif;
+  padding: 14px 19px;
+  border: 1px solid #293475;
+  background: #293475;
+  color: white;
+  cursor: pointer;
+  border-radius: 30px;
+  margin: 4px;
+}
+button + button {
+  color: inherit;
+  background: transparent;
+}
+button:hover {
+  background: #f5b9ad;
+  color: #222e6d;
+}
+button:focus-visible {
+  outline: 3px solid #dd5b1c;
+  outline-offset: 3px;
+}
+footer {
+  margin-top: 30px;
+  font-size: 10px;
+  letter-spacing: 1.2px;
+}
+@media (max-width: 700px) {
+  body {
+    padding: 0;
+  }
+  main {
+    grid-template-columns: 1fr;
+    min-height: 100svh;
+  }
+  .art {
+    height: clamp(160px, 31svh, 320px);
+  }
+  .art svg {
+    height: 100%;
+    object-fit: contain;
+    max-height: 31svh;
+  }
+  section {
+    padding: 26px 12px;
+  }
+}

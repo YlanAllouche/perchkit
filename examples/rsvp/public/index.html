@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Garden Supper · Perchkit RSVP demo</title>
+    <link rel="stylesheet" href="./invitation.css" />
+    <script src="./invitation.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <div class="art">
+        <svg
+          viewBox="0 0 530 560"
+          role="img"
+          aria-label="A table set for two with flowering branches, oranges and a cobalt blue jug"
+        >
+          <defs>
+            <pattern id="cloth" width="56" height="56" patternUnits="userSpaceOnUse">
+              <rect width="56" height="56" fill="#fff0ce" />
+              <path d="M0 0h28v56H0zM0 28h56v28H0z" fill="#ff9260" opacity=".45" />
+            </pattern>
+            <g id="flower">
+              <path
+                d="M0 0Q-30-23-4-35 8-38 7-10 19-44 35-19 41-2 11-2 47 4 27 21 15 28 4 7 7 43-16 31-26 24-5 6-41 20-37-4-33-22 0 0Z"
+                fill="currentColor"
+              />
+              <circle r="8" fill="#ffbd32" />
+            </g>
+            <g id="leaf"><path d="M0 0Q5-58 69-62 56-8 0 0Z" fill="#2c652e" /></g>
+          </defs>
+          <path fill="#f7bbae" d="M0 0h530v560H0z" />
+          <path fill="#feead2" d="M56 410V240a209 209 0 0 1 418 0v170Z" />
+          <path fill="#ffbd32" d="M56 365q78-85 187-62 110-130 231 18v94H56Z" />
+          <ellipse cx="256" cy="518" rx="379" ry="163" fill="url(#cloth)" />
+          <path
+            d="M235 360Q178 192 111 160m124 200Q238 167 327 113m-92 247-16-255m15 246q72-106 143-111"
+            fill="none"
+            stroke="#2c652e"
+            stroke-width="5"
+          />
+          <use href="#leaf" transform="translate(233 317)scale(-1 1)rotate(-28)" />
+          <use href="#leaf" transform="translate(216 232)rotate(-72)" />
+          <use href="#leaf" transform="translate(229 286)rotate(16)" />
+          <use href="#leaf" transform="translate(280 165)rotate(48)" />
+          <use href="#leaf" transform="translate(164 218)rotate(-124)" />
+          <use href="#leaf" transform="translate(325 260)rotate(-50)scale(.75)" />
+          <use href="#flower" color="#f9572b" transform="translate(110 154)rotate(24)scale(1.2)" />
+          <use href="#flower" color="#b12d55" transform="translate(217 103)scale(1.05)" />
+          <use href="#flower" color="#f9572b" transform="translate(331 112)rotate(-16)scale(1.15)" />
+          <use href="#flower" color="#b12d55" transform="translate(378 239)rotate(35)scale(.87)" />
+          <path d="M297 348c80-53 105 64 8 72" stroke="#28358f" stroke-width="18" fill="none" />
+          <path d="M137 302h151c-36 29 43 71 16 130-15 34-117 36-138-5-25-50 46-102-29-125Z" fill="#28358f" />
+          <path d="M179 349q55 18 111 0m-120 24q67 18 134-3" fill="none" stroke="#f6cb98" stroke-width="7" />
+          <g transform="translate(52 474)">
+            <ellipse rx="93" ry="38" fill="#fff9eb" />
+            <ellipse rx="79" ry="30" fill="none" stroke="#28358f" stroke-width="4" />
+          </g>
+          <g transform="translate(461 491)">
+            <ellipse rx="93" ry="38" fill="#fff9eb" />
+            <ellipse rx="79" ry="30" fill="none" stroke="#28358f" stroke-width="4" />
+          </g>
+          <circle cx="309" cy="463" r="37" fill="#e64118" />
+          <circle cx="247" cy="483" r="41" fill="#ff820c" />
+          <use href="#leaf" transform="translate(244 451)rotate(-113)scale(.6)" />
+          <use href="#leaf" transform="translate(307 427)rotate(26)scale(.64)" />
+        </svg>
+      </div>
+      <section>
+        <div class="eyebrow">An invitation for one</div>
+        <h1>Garden<br /><i>Supper</i></h1>
+        <p>Saturday, June 19 · 6 pm<br />The glasshouse, Orchard Lane</p>
+        <div class="divider">✳</div>
+        <p id="message" role="status">Checking your invitation…</p>
+        <div id="choices" hidden>
+          <button data-answer="yes">I’ll be there</button>
+          <button data-answer="no">Can’t make it</button>
+        </div>
+        <button id="retry" hidden>Check again</button>
+        <footer>Perchkit demo · Fictional event</footer>
+      </section>
+    </main>
+  </body>
+</html>
