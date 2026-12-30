@@ -1,0 +1,1 @@
+Allows building and testing the Go CLI without Node. Before packaging, run npm ci && npm run build in dashboard/.

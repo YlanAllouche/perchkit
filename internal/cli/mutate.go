@@ -1,0 +1,285 @@
+package cli
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/YlanAllouche/perchkit/internal/deploy"
+	"github.com/YlanAllouche/perchkit/internal/model"
+	"github.com/YlanAllouche/perchkit/internal/store"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
+	ddb "github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
+)
+
+// Serialize control-plane writes per slug. The lease outlives the CLI timeout.
+// Expired leases can be replaced even before DynamoDB TTL cleanup.
+func (c *client) lock(ctx context.Context, slug string) (func() error, error) {
+	key := map[string]ddb.AttributeValue{"pk": &ddb.AttributeValueMemberS{Value: "LOCKS"}, "sk": &ddb.AttributeValueMemberS{Value: slug}}
+	now := time.Now()
+	id := &ddb.AttributeValueMemberS{Value: rand.Text()}
+	item := map[string]ddb.AttributeValue{"pk": key["pk"], "sk": key["sk"], "holder": id, "ttl": &ddb.AttributeValueMemberN{Value: fmt.Sprint(now.Add(20 * time.Minute).Unix())}}
+	_, err := c.db.PutItem(ctx, &dynamodb.PutItemInput{
+		TableName: &c.Table, Item: item, ConditionExpression: aws.String("attribute_not_exists(pk) OR #t < :now"),
+		ExpressionAttributeNames: map[string]string{"#t": "ttl"}, ExpressionAttributeValues: map[string]ddb.AttributeValue{":now": &ddb.AttributeValueMemberN{Value: fmt.Sprint(now.Unix())}},
+	})
+	var conflict *ddb.ConditionalCheckFailedException
+	if errors.As(err, &conflict) {
+		return nil, errors.New("another operation has the app locked; interrupted leases expire after 20 minutes")
+	}
+	if err != nil {
+		return nil, err
+	}
+	return func() error {
+		cleanup, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		_, err := c.db.DeleteItem(cleanup, &dynamodb.DeleteItemInput{TableName: &c.Table, Key: key, ConditionExpression: aws.String("holder = :h"), ExpressionAttributeValues: map[string]ddb.AttributeValue{":h": id}})
+		return err
+	}, nil
+}
+
+func (p profile) location(a model.App) (string, error) {
+	switch a.Access {
+	case "public", "link":
+		if p.URL == "" {
+			return "", errors.New("profile requires a public url")
+		}
+		if a.Host != "" {
+			return "", errors.New("dedicated hosts are available only for tailnet apps")
+		}
+		if a.Access == "link" {
+			return p.URL + "/s/" + a.Slug + "/", nil
+		}
+		if a.ExpiresAt != 0 {
+			return "", errors.New("public S3 assets do not expire automatically, use link access instead")
+		}
+		return p.URL + "/" + a.Slug + "/", nil
+	case "me", "team", "tailnet", "tailnet-link":
+		if p.TailnetURL == "" {
+			return "", errors.New("profile requires tailnetUrl for private apps")
+		}
+		if a.Access == "team" && len(a.Allowed) == 0 {
+			return "", errors.New("team access requires --allow user1,user2")
+		}
+		if a.Host != "" {
+			u, err := url.Parse(p.TailnetURL)
+			if err != nil {
+				return "", err
+			}
+			_, domain, ok := strings.Cut(u.Hostname(), ".")
+			if !ok || !deploy.ValidSlug(a.Host) {
+				return "", errors.New("dedicated host requires --host slug and a full tailnetUrl")
+			}
+			return "https://" + a.Host + "." + domain + "/", nil
+		}
+		return p.TailnetURL + "/" + a.Slug + "/", nil
+	default:
+		return "", fmt.Errorf("unknown access mode %q", a.Access)
+	}
+}
+
+func (c *client) configure(a *model.App, access string, o options) error {
+	if access != "" {
+		a.Access = access
+	}
+	if a.Access == "" {
+		a.Access = c.DefaultAccess
+	}
+	if o["host"] != "" {
+		a.Host = o["host"]
+	}
+	if a.Access == "public" || a.Access == "link" {
+		if o["host"] == "" {
+			a.Host = ""
+		}
+	}
+	if o["allow"] != "" {
+		if a.Access != "team" {
+			return errors.New("--allow requires team access")
+		}
+		a.Allowed = strings.Split(o["allow"], ",")
+		for i, id := range a.Allowed {
+			a.Allowed[i] = strings.TrimSpace(id)
+			if a.Allowed[i] == "" {
+				return errors.New("--allow contains an empty identity")
+			}
+		}
+	}
+	if a.Access != "team" {
+		a.Allowed = nil
+	}
+	if o["expires"] == "never" {
+		a.ExpiresAt = 0
+	} else if o["expires"] != "" {
+		t, err := relativeTime(o["expires"], true)
+		if err != nil {
+			return err
+		}
+		a.ExpiresAt = t
+	}
+	if o["spa"] != "" {
+		if a.Access == "public" {
+			return errors.New("SPA fallback is only available on gateway-served apps")
+		}
+		a.SPA = true
+	}
+	loc, err := c.location(*a)
+	if err != nil {
+		return err
+	}
+	a.URL = loc
+	return nil
+}
+
+// Keep the previous immutable release addressable until the static projection
+// is complete. Failed updates restore the old public files before returning.
+func (c *client) activate(ctx context.Context, old, next model.App) error {
+	var version string
+	if next.Access == "public" {
+		version = next.Version
+	}
+	var err error
+	change := old.Access == "public" || next.Access == "public"
+	if change {
+		err = c.syncPublic(ctx, next.Slug, version)
+	}
+	if err == nil {
+		err = c.PutApp(ctx, next)
+	}
+	if err != nil && change {
+		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
+		defer cancel()
+		var restore string
+		if old.Access == "public" {
+			restore = old.Version
+		}
+		if restoreErr := c.syncPublic(cleanup, next.Slug, restore); restoreErr != nil {
+			return fmt.Errorf("promotion failed (%v), and public restore failed: %w", err, restoreErr)
+		}
+	}
+	return err
+}
+
+func (c *client) publish(ctx context.Context, b *deploy.Bundle, o options) (model.App, error) {
+	old, err := c.App(ctx, b.Name)
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		return model.App{}, err
+	}
+	a := old
+	a.Slug = b.Name
+	a.Version = time.Now().UTC().Format("20060102T150405") + "-" + rand.Text()[:10]
+	a.Function = ""
+	a.UpdatedAt = time.Now().Unix()
+	if old.Version != "" && b.Access != "" && old.Access != b.Access && o["access"] == "" {
+		return a, errors.New("manifest changes the audience; pass --access to confirm")
+	}
+	if err := c.configure(&a, b.Access, o); err != nil {
+		return a, err
+	}
+	if a.Access != "public" {
+		for _, f := range b.Files {
+			if len(f.Data) > 4<<20 {
+				return a, fmt.Errorf("%s exceeds the protected gateway limit of 4 MiB", f.Path)
+			}
+		}
+	}
+	if err := c.stage(ctx, b, a); err != nil {
+		return a, err
+	}
+	if b.API != "" {
+		a.Function, err = c.publishAPI(ctx, b)
+		if err != nil {
+			return a, err
+		}
+	}
+	if err := c.storeRelease(ctx, a); err != nil {
+		return a, err
+	}
+	if err := c.activate(ctx, old, a); err != nil {
+		return a, err
+	}
+	return a, c.record(ctx, a, "deploy", "")
+}
+
+func (c *client) rollback(ctx context.Context, old model.App, version string) (model.App, error) {
+	releases, err := c.releases(ctx, old.Slug)
+	if err != nil {
+		return old, err
+	}
+	for _, r := range releases {
+		if r.Version == old.Version || version != "" && r.Version != version {
+			continue
+		}
+		next := old
+		next.Version = r.Version
+		next.Function = r.Function
+		next.UpdatedAt = time.Now().Unix()
+		if err := c.activate(ctx, old, next); err != nil {
+			return old, err
+		}
+		return next, c.record(ctx, next, "rollback", "")
+	}
+	return old, errors.New("no matching release to roll back to")
+}
+
+func (c *client) remove(ctx context.Context, a model.App) error {
+	shares, err := c.Shares(ctx, a.Slug)
+	if err != nil {
+		return err
+	}
+	for _, s := range shares {
+		if !s.Revoked {
+			if err := c.Revoke(ctx, a.Slug, s.ID); err != nil {
+				return err
+			}
+		}
+	}
+	if a.Access == "public" {
+		if err := c.syncPublic(ctx, a.Slug, ""); err != nil {
+			return err
+		}
+	}
+	if err := c.DeleteApp(ctx, a.Slug); err != nil {
+		return err
+	}
+	return c.record(ctx, a, "remove", "")
+}
+
+type shareLink struct {
+	model.Share
+	URL string `json:"url"`
+}
+
+func (c *client) share(ctx context.Context, a model.App, o options) (shareLink, error) {
+	if a.Access != "link" && a.Access != "tailnet-link" {
+		return shareLink{}, errors.New("sharing requires an app with link or tailnet-link access")
+	}
+	if a.ExpiresAt != 0 && a.ExpiresAt <= time.Now().Unix() {
+		return shareLink{}, errors.New("app expired")
+	}
+	exp, err := relativeTime(o["expires"], true)
+	if err != nil {
+		return shareLink{}, err
+	}
+	var n int64
+	if o["max-uses"] != "" {
+		n, err = strconv.ParseInt(o["max-uses"], 10, 64)
+		if err != nil || n < 1 {
+			return shareLink{}, errors.New("--max-uses must be positive")
+		}
+	}
+	s, token, err := c.NewShare(ctx, model.Share{Slug: a.Slug, Label: o["label"], Recipient: o["recipient"], ExpiresAt: exp, MaxUses: n})
+	if err != nil {
+		return shareLink{}, err
+	}
+	if err := c.record(ctx, a, "share", s.ID); err != nil {
+		return shareLink{}, errors.Join(err, c.Revoke(ctx, a.Slug, s.ID))
+	}
+	return shareLink{Share: s, URL: a.URL + "_open#invite=" + url.QueryEscape(token)}, nil
+}
