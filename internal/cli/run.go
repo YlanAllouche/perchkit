@@ -247,6 +247,13 @@ func (c *client) activity(ctx context.Context, slug, cmd string, o options) (any
 		}
 	}
 	events := []model.Event{}
+	if cmd != "audit" && o["denied"] == "" {
+		nav, err := c.navigation(ctx, slug, since, limit)
+		if err != nil {
+			return nil, fmt.Errorf("static activity: %w", err)
+		}
+		events = append(events, nav...)
+	}
 	for _, a := range apps {
 		rows, err := c.Events(ctx, a.Slug, int32(limit))
 		if err != nil {
