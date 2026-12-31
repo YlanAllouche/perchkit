@@ -13,6 +13,8 @@ import (
 )
 
 type profile struct {
+	ManagementURL  string            `json:"managementUrl,omitempty"`
+	MixedURL       string            `json:"mixedUrl,omitempty"`
 	BudgetName     string            `json:"budgetName,omitempty"`
 	NavigationLogs string            `json:"navigationLogs"`
 	Region         string            `json:"region"`
@@ -47,6 +49,10 @@ func loadProfile(file string) (profile, error) {
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return p, fmt.Errorf("profile: %w", err)
 	}
+	if p.ManagementURL != "" {
+		endpoint, err := managementOrigin(p.ManagementURL)
+		return profile{ManagementURL: endpoint}, err
+	}
 	if p.Bucket == "" || p.Region == "" || p.Table == "" {
 		return p, errors.New("profile requires bucket, region and table")
 	}
@@ -55,13 +61,14 @@ func loadProfile(file string) (profile, error) {
 	}
 	p.URL = strings.TrimRight(p.URL, "/")
 	p.TailnetURL = strings.TrimRight(p.TailnetURL, "/")
-	for _, u := range []string{p.URL, p.TailnetURL} {
+	p.MixedURL = strings.TrimRight(p.MixedURL, "/")
+	for _, u := range []string{p.URL, p.TailnetURL, p.MixedURL} {
 		if u == "" {
 			continue
 		}
 		parsed, err := url.Parse(u)
 		if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.Path != "" || parsed.RawQuery != "" || parsed.User != nil || parsed.Fragment != "" {
-			return p, errors.New("url and tailnetUrl must be HTTPS origins without a path")
+			return p, errors.New("url, tailnetUrl and mixedUrl must be HTTPS origins without a path")
 		}
 	}
 	return p, nil
@@ -75,10 +82,18 @@ func initProfile(file, target string) error {
 	if err != nil {
 		return err
 	}
+	return saveProfile(target, p)
+}
+
+func saveProfile(target string, p profile) error {
 	if err := os.MkdirAll(filepath.Dir(target), 0700); err != nil {
 		return err
 	}
-	b, err := json.MarshalIndent(p, "", "  ")
+	var settings any = p
+	if p.ManagementURL != "" {
+		settings = map[string]string{"managementUrl": p.ManagementURL}
+	}
+	b, err := json.MarshalIndent(settings, "", "  ")
 	if err != nil {
 		return err
 	}
@@ -110,7 +125,7 @@ func parse(args []string) (options, []string, error) {
 		}
 		key, value, has := strings.Cut(s[2:], "=")
 		switch key {
-		case "help", "json", "dry-run", "spa", "denied", "no-build":
+		case "help", "json", "dry-run", "spa", "denied", "no-build", "trust-shared-origin":
 			if has {
 				return nil, nil, fmt.Errorf("--%s does not take a value", key)
 			}
@@ -160,6 +175,8 @@ func relativeTime(s string, future bool) (int64, error) {
 func validateOptions(command string, opts options) error {
 	accepted := map[string]string{
 		"init":     "config-file",
+		"grant":    "trust-shared-origin",
+		"transfer": "id",
 		"deploy":   "name access host allow expires spa output api dry-run no-build",
 		"rollback": "version",
 		"expire":   "expires",
