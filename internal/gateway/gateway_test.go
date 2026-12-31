@@ -14,15 +14,19 @@ import (
 )
 
 type fixture struct {
-	app      model.App
-	sessions int
-	redeemed int
-	revoked  bool
-	recorded []model.Event
-	invoked  Request
-	key      string
+	creatorCheck func(string) (bool, error)
+	app          model.App
+	sessions     int
+	redeemed     int
+	revoked      bool
+	recorded     []model.Event
+	invoked      Request
+	key          string
 }
 
+func (f *fixture) IsCreator(_ context.Context, id string) (bool, error) {
+	return f.creatorCheck(id)
+}
 func (f *fixture) App(_ context.Context, slug string) (model.App, error) {
 	if slug != f.app.Slug {
 		return model.App{}, store.ErrNotFound

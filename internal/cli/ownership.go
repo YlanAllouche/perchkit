@@ -92,7 +92,7 @@ func (c *client) reserve(ctx context.Context, slug string) error {
 	return err
 }
 
-const usersPK = "MANAGEMENT_USERS"
+const usersPK = store.UsersPK
 
 func (c *client) user(ctx context.Context, id string) (Principal, error) {
 	r, err := c.db.GetItem(ctx, &dynamodb.GetItemInput{TableName: &c.Table, Key: managementKey(usersPK, id), ConsistentRead: aws.Bool(true)})

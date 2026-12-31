@@ -92,6 +92,32 @@ func query[T any](ctx context.Context, s *Store, pk, prefix string, limit int32)
 	}
 }
 
+const UsersPK = "MANAGEMENT_USERS"
+
+// IsCreator reads only the authorization fields for an explicitly granted
+// personal account. Admin and app owner permissions are separate.
+func (s *Store) IsCreator(ctx context.Context, id string) (bool, error) {
+	result, err := s.db.GetItem(ctx, &dynamodb.GetItemInput{
+		TableName: s.table, Key: key(UsersPK, id), ConsistentRead: aws.Bool(true),
+		ProjectionExpression:     aws.String("#id, CanCreate, #disabled"),
+		ExpressionAttributeNames: map[string]string{"#id": "ID", "#disabled": "Disabled"},
+	})
+	if err != nil || len(result.Item) == 0 {
+		return false, err
+	}
+	var grant struct {
+		ID                  string
+		CanCreate, Disabled bool
+	}
+	if err := attributevalue.UnmarshalMap(result.Item, &grant); err != nil {
+		return false, err
+	}
+	if id == "" || grant.ID != id {
+		return false, errors.New("invalid creator record")
+	}
+	return grant.CanCreate && !grant.Disabled, nil
+}
+
 func (s *Store) App(ctx context.Context, slug string) (a model.App, err error) {
 	err = s.get(ctx, "APPS", slug, &a)
 	return

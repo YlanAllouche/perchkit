@@ -23,6 +23,7 @@ import (
 type Request = events.APIGatewayV2HTTPRequest
 type Response = events.APIGatewayV2HTTPResponse
 type Repository interface {
+	IsCreator(context.Context, string) (bool, error)
 	App(context.Context, string) (model.App, error)
 	Record(context.Context, model.Event) error
 	Session(context.Context, string, string) (model.Share, error)
@@ -38,7 +39,7 @@ type Gateway struct {
 	Backend          Backend
 	Secret           string
 	Owners           []string
-	Organizers       map[string][]string // app slug to verified Tailscale user IDs
+	Organizers       map[string][]string // app slug to verified user IDs or the "creators" group
 	SubjectKey       []byte              // persistent per-installation key for app-scoped subjects
 	DisableAnalytics bool
 }
@@ -276,7 +277,11 @@ func (g *Gateway) serve(ctx context.Context, r Request, id *Identity, mixed bool
 		if method != "GET" && method != "HEAD" {
 			return status(405)
 		}
-		return g.visitor(a, id, share).viewer()
+		v, err := g.visitor(ctx, a, id, share)
+		if err != nil {
+			return fail(err)
+		}
+		return v.viewer()
 	}
 	if api {
 		if a.Function == "" {

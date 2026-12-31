@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -115,7 +116,7 @@ func TestMixedIdentity(t *testing.T) {
 	if next := invoke(user); next.Subject.ID != me.Subject.ID || len(next.Roles) > 0 {
 		t.Fatal("role persisted after removal or identity changed with device")
 	}
-	if another := g.visitor(model.App{Slug: "other", Access: "mixed"}, user, model.Share{}); another.Subject.ID == me.Subject.ID {
+	if another, err := g.visitor(t.Context(), model.App{Slug: "other", Access: "mixed"}, user, model.Share{}); err != nil || another.Subject.ID == me.Subject.ID {
 		t.Fatal("shared subject across apps")
 	}
 	for _, id := range []*Identity{nil, {Node: "tagged"}} {
@@ -219,5 +220,53 @@ func TestOnlyGrantedDisplayNameReachesApp(t *testing.T) {
 	b, err := json.Marshal(auth)
 	if err != nil || strings.Contains(string(b), sh.Label) || strings.Contains(v.viewer().Body, "Lee") {
 		t.Fatal("unexpected invitation disclosure")
+	}
+}
+
+func TestCreatorOrganizers(t *testing.T) {
+	g, f := mixedSample()
+	user := &Identity{UserID: "123", Node: "phone"}
+	view := request("GET", "/party/_perchkit/viewer")
+	api := request("GET", "/party/api/list")
+	check := func(id *Identity, want bool) {
+		t.Helper()
+		got := g.ServeMixed(t.Context(), view, id)
+		if got.StatusCode != 200 || strings.Contains(got.Body, "organizer") != want {
+			t.Fatal(got)
+		}
+		if res := g.ServeMixed(t.Context(), api, id); res.StatusCode != 201 {
+			t.Fatal(res)
+		}
+		v := f.invoked.RequestContext.Authorizer.Lambda["visitor"].(visitorContext)
+		if (len(v.Roles) > 0) != want {
+			t.Fatal(v)
+		}
+	}
+	g.Organizers["other"] = []string{"creators"}
+	check(user, false)
+	g.Organizers["party"] = []string{"creators", "42"}
+	check(nil, false)
+	check(&Identity{Node: "tagged"}, false)
+	check(&Identity{Node: "owner", UserID: "99"}, true)
+	check(&Identity{Node: "named", UserID: "42"}, true)
+	enabled := true
+	f.creatorCheck = func(id string) (bool, error) {
+		if id != user.UserID {
+			t.Fatal("unexpected user")
+		}
+		return enabled, nil
+	}
+	check(user, true)
+	enabled = false
+	check(user, false)
+	f.creatorCheck = func(string) (bool, error) { return false, context.DeadlineExceeded }
+	f.invoked = Request{}
+	for _, r := range []Request{api, view} {
+		if res := g.ServeMixed(t.Context(), r, user); res.StatusCode != 502 || f.invoked.RawPath != "" {
+			t.Fatal("failed to block on lookup error")
+		}
+	}
+	if res := g.ServeMixed(t.Context(), request("GET", "/party/"), user); res.StatusCode != 200 {
+		t.Fatal("static file needed creator lookup")
 	}
 }
