@@ -62,7 +62,7 @@ perchkit grant 12345 --trust-shared-origin
 - `transfer notes --id 67890` gives a known, enabled creator or administrator control of that app, including its releases, grants and data through its code. Review the recipient carefully.
 - `pause notes` as an administrator blocks the owner's mutations until an administrator runs `resume notes`. Administrators can repair apps while suspended without changing ownership.
 
-An owner controls only their own apps. Existing operator apps without an owner remain admin-only. Operators must provision data-backed Lambda roles separately and reserve those names. A delegated creator cannot create an app under a configured data-role name. An admin can deploy it and then transfer ownership. Only an admin can assign a dedicated hostname or remove an app.
+An owner controls only their own apps. Existing operator apps without an owner remain admin-only. Operators must provision data-backed Lambda roles separately and reserve those names. A delegated creator cannot create an app under a configured data-role name. An admin can deploy it and then transfer ownership. Only an admin can assign a hostname or remove an app. For public, link and mixed apps, `--host events` selects a [configured Funnel node](setup.md#add-a-second-funnel-hostname) and keeps the app at `/SLUG/`. For private apps, `--host` selects a dedicated node mapped to that app at `/`. The CLI does not create nodes.
 
 ## API for scripts and agents
 

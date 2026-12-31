@@ -1,31 +1,89 @@
 # Dashboard
 
-For the hosted dashboard, open the private management address from a personal Tailscale device. The [management API](management.md) checks your account and app ownership on every request. The People tab lets an administrator add visible Tailscale members, grant creation rights, disable accounts or transfer ownership. A visitor invitation or organizer role alone grants no management access.
+Open your private management address, such as `https://admin.example.ts.net/`, on a personal Tailscale device. The hosted dashboard and CLI use the same [management API](management.md). Each request is checked against your Tailscale account and app ownership. An invitation, an organizer role or a tagged machine alone can’t sign you in.
 
-For a read-only view on your computer, run `perchkit dashboard` and open the full URL it prints. Press Ctrl+C to end the local session.
+Start in **Apps**. Owners see apps they manage. Administrators see every app, including deployments without an assigned owner. If an app is missing, confirm the active profile and account in your connected CLI.
 
-Select an app for its overview, activity, releases, shares, devices and audit history. Switching apps keeps the current view. An owner can pause and resume an app through the hosted dashboard. Only administrators can lift an administrator suspension. Pausing keeps existing invitations. Removing an app revokes them.
+```sh
+perchkit whoami --json
+perchkit list --json
+```
 
-The overview separates the app address, audience and identity source. A mixed app lets everyone visit. Its backend can receive a Tailscale account, a redeemed invitation, both or neither. For invitation-only apps, use **Shares** to create a guest link. The address alone cannot start a guest session.
+## Find the right address
 
-## Local sign-in
+Select an app and look at **Overview**.
 
-The CLI binds to a random port on 127.0.0.1 and generates a random token for this process. The browser reads that token from the URL fragment, removes the fragment and keeps the token in session storage. Requests to the local API use the token. The server checks the host and origin, then runs a small set of read-only CLI commands with your active profile.
+| Field | What to check |
+| --- | --- |
+| **Address** | The base URL of the current deployment. For an invitation-only app, send a link from **Shares** instead. |
+| **Audience** | Who can open that URL. A mixed app’s page is public even when it has an organizer view. |
+| **Identity source** | What the app can use to distinguish visitors. A mixed app can receive a Tailscale account, a redeemed invitation, both or neither. |
 
-Keep this URL private. Never forward the port or share the token. A new process issues a different URL.
+A warning on a data-enabled app points out that another app sharing its hostname could use the visitor’s browser to call its API. [Review which apps can share an origin](architecture.md#security-boundaries) before collecting real responses.
 
-## Activity and devices
-
-The dashboard shows a bounded sample of up to 200 requests. Gateway records can include a time, app, route, status, duration, grant and actor. Private traffic can identify a Tailscale device and, for user-owned devices, a login. Browser and OS families can be inferred. An anonymous browser visit cannot reliably identify a person or a physical device.
-
-Public HTML on CloudFront uses optional, best-effort CloudFront Function logs in us-east-1. Records can arrive late. These records exclude raw URLs, IPs, cookies and raw user agents. The Devices view shows the latest observation for identified devices within the sample. Audit lists changes separately. See [setup](setup.md) for retention and opt-out settings.
+An owner can pause an app and resume it later. Pausing blocks visits while keeping releases, invitations and data. An administrator’s suspension also blocks owner changes. Only an administrator can lift it. Removing an app through the CLI revokes its invitations and retires the name.
 
 ## Shares
 
-On an invitation-enabled app, open **Shares → Create invitation**. Enter a guest name once or leave it blank. The dashboard uses this name too. **More options** lets you override the dashboard label privately, attach an existing recipient ID, or limit expiry and sessions. New invitations default to no expiry and unlimited sessions. Copy the secret link before closing the dialog. To replace a lost link, revoke it and create a replacement. A replacement gets a new ID.
+For `link`, `tailnet-link` or `mixed` apps, open **Shares → Create invitation**.
 
-Expand an invitation to see its session count, expiry and recent API calls. Last seen and call counts use the activity sample. Sessions and replies are counted separately. See [invitation rules](access.md).
+1. Optionally enter a guest name. The dashboard uses it to identify the invitation. The app can show it to anyone who has the link.
+2. Use **More options** for a private label, an existing recipient ID, an expiry or a session limit. The defaults are no expiry and unlimited sessions.
+3. Copy the secret link before closing the dialog. Send it privately. If lost, revoke the invitation and create another one. The replacement has a new ID.
+
+Expand an invitation to inspect its session count, expiry and recent API calls. Last seen and call counts come from the activity sample. An invitation with two sessions could be one guest using two devices. Even a successful API call doesn’t tell you how they answered. For attendance, open the [birthday app’s organizer view](examples.md#collect-birthday-replies).
+
+See [what expires](access.md#what-expires) for the difference between an invitation, a session and a saved reply.
+
+## Activity and devices
+
+**Activity** shows a sample of up to 200 recent requests. Use the global view across your apps or select a single app. Gateway records can include time, route, status, duration, invitation ID and actor. **Audit** separately tracks management changes such as deployments and revocations.
+
+App artwork currently comes from bundled marks or initials. The dashboard does not infer a visitor’s location from a request.
+
+**Devices** shows the latest observation for identified devices within that sample. Direct Tailscale requests can identify a device and, on personal devices, a login when the audience permits. Browser and operating system families may be inferred. Anonymous traffic can’t reliably identify a person or physical device.
+
+With optional CloudFront delivery, public HTML observations come from best-effort CloudFront Function logs in `us-east-1`. Visits can arrive late or be missing. These records exclude raw URLs, IP addresses, cookies and raw user agents.
+
+Request records are scheduled for expiry after 30 days and audit events after 365 days using DynamoDB TTL. App data has its own lifecycle. See [operator setup](setup.md) for logging controls.
 
 ## Releases
 
-Releases are numbered per app. Hover over a number to see the full identifier. Use `perchkit rollback notes --version 2` to restore release #2. Full identifiers still work. Rollback keeps the audience and app data, and subsequent publishes continue the sequence.
+Release numbers are local to each app. Hover over a number to see its full identifier. The audience shown here is the one at deployment time. Check **Overview** for the current audience.
+
+Inspect retained releases before restoring an earlier one.
+
+```sh
+perchkit releases notes
+```
+
+To restore release #2 of `notes`, run the following with an authorized profile.
+
+```sh
+perchkit rollback notes --version 2
+```
+
+Rollback selects older files and code while preserving today’s access rules and app records. Check compatibility with the saved data first. The next deploy continues the numbering sequence.
+
+## People
+
+Administrators use **People → Add from Tailscale** to register a member with a personal device visible to the gateway. Adding someone leaves publishing disabled until an administrator grants creator access.
+
+- **Grant creator access** allows new apps. Review the shared-origin acknowledgement with the publisher first.
+- **Revoke creator access** stops new apps. Existing ownership remains.
+- **Disable** blocks management, including existing apps. Published content stays online. **Enable** restores any permissions still assigned.
+- **Transfer** gives an enabled creator or administrator control of an app. The new owner can deploy code that accesses the app’s records.
+
+For API routes, CLI equivalents and permission details, see [manage publishers](management.md#manage-publishers).
+
+## Local sign-in
+
+To inspect the active CLI profile in a read-only dashboard, run the following locally.
+
+```sh
+perchkit dashboard
+```
+
+Open the full printed URL. The server listens on a random port on `127.0.0.1` and issues a token for that process. The browser removes the token from the URL fragment and keeps it in session storage. The server checks the token, host and origin before running read-only CLI commands.
+
+Never forward the port or share the URL. Press Ctrl+C to stop the local dashboard. Closing it leaves the hosted gateway and published apps running.

@@ -1,173 +1,115 @@
 # <img src="favicon.svg" align="left" width="88" alt=""> Perchkit
 
-**Deploy static sites and Lambda apps to AWS from one CLI binary. Give private apps their own Tailscale hostnames.**
+**Publish a page on your tailnet, share it by invitation, or open it to the internet with Tailscale Funnel.** Perchkit deploys static files and optional Lambda APIs to your AWS account.
+
+[Publish a page](#publish-a-page) · [Choose access](docs/access.md) · [Try a starter](docs/examples.md) · [Set up a gateway](docs/setup.md)
 
 ## How it works
 
-An operator [sets up Perchkit](docs/setup.md) once in AWS. Deploy an HTML file or a prebuilt site and the CLI prints its URL. Deploy again under the same name to update the app. Add a Lambda API when you need server-side logic.
+Imagine a blog at `apps.example.ts.net/blog/`. A reader opens it from the internet and sees the published articles. As an organizer, you open the same URL from your personal Tailscale device and see **New article** and **Edit article**. The page is public. The app’s Lambda checks your organizer role every time you save.
 
-With the standard operator profile, **new apps are public by default**. Share a public URL, issue a revocable [invite link](docs/access.md), or restrict access to Tailscale. Updates keep the existing audience unless you change it.
+![Internet readers arrive through Funnel. A direct Tailscale connection can identify an organizer on the same mixed app. A separate node serves private apps.](docs/images/requests.svg)
 
-<picture>
-  <source media="(max-width: 635px)" srcset="docs/images/visitors-phone.svg">
-  <img src="docs/images/visitors.svg" alt="CloudFront serves public pages and invitation links. An online Tailscale host checks private access, optionally requiring an invitation too. A private app can use a shared path or a dedicated hostname.">
-</picture>
+An operator runs the [gateway](docs/architecture.md) on an always-on host such as a small EC2 instance. Your laptop can go offline after publishing. Static files need no app server. Lambda runs your backend on API requests, and optional DynamoDB records survive deployments.
 
-With Funnel configured, public pages and invitation links use the [Tailscale gateway](docs/setup.md#optional-tailnet-gateway) at `https://apps.example.ts.net/name/`. Without Funnel, the AWS deployment uses CloudFront as shown above. Private apps use a private Tailscale node. Each hostname gets a separate `tsnet` node. Apps like `/random/` and `/artifact/` can share one hostname. Only share a hostname between mutually trusted apps.
+> **Pre-launch.** Use trusted publishers and test data while evaluating Perchkit. Interfaces, addresses and data formats can change. A single gateway host is a point of failure for every node on it.
 
 ## Publish a page
 
-Use a local AWS operator profile or [connect over Tailscale](#connect-over-tailscale) without AWS credentials.
-
 ### 1. Install the CLI
 
-On Linux or macOS, download and run the [installer](docs/install.md).
+Follow the [Linux and macOS installation guide](docs/install.md), then check that the CLI is on your path.
 
 ```sh
-curl -fsSLo install-perchkit.sh https://raw.githubusercontent.com/YlanAllouche/perchkit/v0.4.0/install.sh
-sh install-perchkit.sh
-export PATH="$HOME/.local/bin:$PATH"
+perchkit --version
 ```
 
-### 2. Create a page
+### 2. Make a page and inspect it locally
 
-The filename sets the app name. Use a fresh name for each example to avoid replacing an existing app.
+Start in a scratch directory. The filename gives the app its name.
 
 ```sh
-printf '%s\n' '<h1>Hello from Perchkit</h1>' > hello-perch.html
+printf '%s\n' '<h1>Field notes</h1>' > field-notes.html
 ```
 
-### 3. Check what will ship
-
 ```sh
-perchkit deploy hello-perch.html --dry-run
+perchkit deploy field-notes.html --access me --dry-run
 ```
 
-A dry run lists files locally without uploading them or starting a server. Open `hello-perch.html` in your browser to preview it. Use `--no-build` to skip project build commands.
+The dry run lists what would ship without uploading files or requiring credentials. It can’t verify a live hostname or AWS permissions. Open the HTML file in your browser to preview it. For a project with a build command, the CLI runs that command locally unless you pass `--no-build`.
 
-### 4. Publish
+### 3. Connect over Tailscale
 
-Once you [configure your profile and sign in to AWS](docs/install.md#publish), check your connection and publish the page for anyone to read.
-
-```sh
-perchkit doctor
-perchkit deploy hello-perch.html --access public
-```
-
-Open the URL ending in `/hello-perch/`. Edit the file and repeat the deploy command to update the same URL.
-
-## Common use cases
-
-### Send a draft for review
-
-Start with a new app so the draft is invitation-only from the first deploy.
+On a personal Tailscale device, replace the example host with your operator’s private management address. If you already have an AWS operator profile, [choose a separate configuration file](docs/management.md) first.
 
 ```sh
-printf '%s\n' '<h1>Proposal for review</h1>' > draft.html
-perchkit deploy draft.html --access link
-perchkit share draft --expires 7d
-```
-
-Send the URL printed by `share`. Anyone with a copy can open it for seven days unless you [revoke it](docs/access.md) sooner.
-
-### Keep notes on Tailscale
-
-Create a page and choose one of the two Tailscale addresses below.
-
-```sh
-printf '%s\n' '<h1>Team notes</h1>' > notes.html
-```
-
-**Shared hostname** — Serve the page at `/notes/` alongside other private apps.
-
-```sh
-perchkit deploy notes.html --access tailnet
-```
-
-**Dedicated hostname** — Serve the page at `/` on its own hostname. Your operator must first map the private `notes` node to the `notes` app.
-
-```sh
-perchkit deploy notes.html --access tailnet --host notes
-```
-
-Or ask Claude with the [Perchkit skill](skills/perchkit/SKILL.md) enabled.
-
-> Hey Claude, perch `notes.html` on Tailscale only. Use the dedicated `notes` hostname and send me the URL.
-
-### Add a live clock with a Lambda API
-
-From the root of this repository, deploy the [clock example](examples/clock) under an unused name.
-
-```sh
-perchkit deploy examples/clock --name demo-clock --access public
-```
-
-Open the URL ending in `/demo-clock/` and click **Check again**. The page calls `./api/time` to get the current time from [a Lambda handler](examples/clock/api/index.ts). Only the API request runs your handler.
-
-### Collect dinner RSVPs
-
-Have the operator [enable app data](docs/setup.md) for an unused name such as `demo-rsvp`. From the repository root, deploy the [RSVP example](examples/rsvp) and issue a separate invitation for each guest.
-
-```sh
-perchkit deploy examples/rsvp --name demo-rsvp --access link
-perchkit share demo-rsvp --recipient guest-1 --expires 7d
-```
-
-The example saves one answer per invitation in DynamoDB. Anyone with the same valid link can reopen the saved answer. App data persists by default, even after the invitation expires.
-
-## What runs on AWS?
-
-The Funnel gateway reads each release directly from storage and calls the app Lambda for API requests. In the AWS-only setup shown below, CloudFront serves public files directly and sends invitations and API calls to the gateway Lambda. Private requests go through your Tailscale host. The diagram uses the clock’s default name, `clock`.
-
-<picture>
-  <source media="(max-width: 635px)" srcset="docs/images/requests-phone.svg">
-  <img src="docs/images/requests.svg" alt="Public files need no Lambda. The internet gateway or the private host serves protected files and invokes the app Lambda for authorized API calls. The browser loads /clock/ and then requests /clock/api/time. The handler receives /api/time.">
-</picture>
-
-[Follow a request through AWS and Tailscale](docs/architecture.md) · [What stays running](docs/architecture.md#what-stays-running) · [From source to runtime](docs/architecture.md#from-source-to-runtime)
-
-## Connect over Tailscale
-
-Install the CLI above and follow the [creator guide](docs/management.md).
-
-On a personal Tailscale device, set `MANAGEMENT_HOST` to the private dashboard and API address supplied by your operator, such as `admin.example.ts.net`. If you have an operator profile, point `PERCHKIT_CONFIG` at a new file first.
-
-```sh
-perchkit connect "$MANAGEMENT_HOST"
+perchkit connect admin.example.ts.net
 perchkit whoami
 ```
 
-The private dashboard uses the same address. Use **People** to register creators and **Shares** on an invitation-enabled app to issue a personalized link.
+An administrator grants creation rights in **People**. Creators need no AWS CLI or AWS credentials. If you’re setting up the first gateway, start with [operator setup](docs/setup.md).
 
-The gateway uses the operator’s AWS IAM role, so creators need no AWS credentials. Admins grant creation rights to trusted users and can manage every app. Delegated creators own their apps, which default to private access (`me`).
+### 4. Deploy privately
 
-**Mixed access is internet-facing.** With Funnel enabled, `--access mixed` serves public files at `/slug/` on one shared hostname. Direct Tailscale visitors can use the same URL with their Tailscale identity. Enforce permissions in the app’s API. Management stays private. For private access that also requires an invitation, use `tailnet-link`.
-
-### Start from an example
-
-The [React + Vite starter](examples/react) pairs a static page with a Lambda time API. It needs no server-side rendering. From the repository root, create a project with Node.js 24 or later.
+Choose an unused name. Deploying again under the same name updates that app.
 
 ```sh
-node examples/create.mjs react demo-react
-npm --prefix demo-react ci
+perchkit deploy field-notes.html --access me
 ```
 
-Build locally and inspect the files.
+Open the returned URL from your Tailscale device. `me` allows the app owner and configured private owners. The private [dashboard](docs/dashboard.md) at the management address shows the app’s audience, activity and releases.
+
+**Set access explicitly on the first deploy.** Delegated creators default to `me`. Direct AWS operators and gateway administrators normally default to `public`. Updates preserve the current audience unless you explicitly change it.
+
+## Choose who can visit
+
+| Goal | Access | What the app can rely on |
+| --- | --- | --- |
+| Keep a page private | `me`, `team` or `tailnet` | A direct Tailscale connection and the chosen access rule |
+| Invite someone outside the tailnet | `link` | Possession of a valid invitation |
+| Require both checks | `tailnet-link` | Tailnet access and a valid invitation |
+| Publish for everyone | `public` | Anonymous access |
+| Let anyone read and selected users write | `mixed` | Optional Tailscale identity, invitation, both or neither. The app checks each action. |
+
+### Send a draft for review
+
+Create a fresh invitation-only page. The base address alone won’t let a reviewer in.
 
 ```sh
-perchkit deploy demo-react --access me --dry-run
+printf '%s\n' '<h1>Draft for review</h1>' > review.html
+perchkit deploy review.html --access link
 ```
-
-With permission to create apps, deploy the same build on the shared private host.
 
 ```sh
-perchkit deploy demo-react --access me --no-build
+perchkit share review --expires 7d
 ```
 
-Try the [invitation](examples/invite) for a guest greeting with `--display-name Alex`. Use the [blog](examples/blog) for public reading and organizer-only Markdown editing, or the [birthday app](examples/birthday) for one reply per invitation. Both use mixed access and need app data permissions. See the [example guide](docs/examples.md) and optional [JS/TS SDK](sdk/) for identity, forms and records.
+Send the secret URL privately. Anyone with a forwarded copy can use it. A preview uses no sessions. Confirming the invitation starts a session of up to 12 hours. See [expiry, revocation and reply limits](docs/access.md#what-expires).
 
-## Guides
+### Add an API or save answers
 
-[Install](docs/install.md) · [Build an app](docs/apps.md) · [Access and invitations](docs/access.md) · [Dashboard](docs/dashboard.md) · [AWS and Tailscale setup](docs/setup.md) · [Agent guide](llms.txt) · [Roadmap](ROADMAP.md)
+From the repository root, try the [clock](examples/clock) with a prebuilt frontend and one TypeScript handler.
+
+```sh
+perchkit deploy examples/clock --name team-clock --access tailnet
+```
+
+The page calls `./api/time` from the same origin. Perchkit routes that request to the [app Lambda](examples/clock/api/index.ts). Use the [starter guide](docs/examples.md) to build a React app, greet a guest by name, edit Markdown articles or collect one reply per invitation.
+
+## Decide which apps can share a hostname
+
+![Paths on one hostname share a browser origin. A dedicated hostname separates the browser, while AWS permissions control backend access.](docs/images/visitors.svg)
+
+Shared paths work well for trusted mockups and small artifacts. A script on one path can call another app’s API as the visitor. A bug in a blog could expose a birthday guest list when the organizer visits the blog.
+
+**Reserve a hostname for an app with sensitive data or privileged actions.** An administrator can select a second Funnel node with `--host events`. It still serves apps by path, so keep unrelated apps off that hostname. A private node can also serve one app at its root.
+
+Each hostname has its own Tailscale node. Several nodes can share one machine and its AWS permissions. Keep the dashboard on a separate private hostname. [Review the security boundaries](docs/architecture.md#security-boundaries) before granting publishing access.
+
+## Where to go next
+
+- [Build an app](docs/apps.md) · [Examples and SDK](docs/examples.md) · [Visitor access](docs/access.md)
+- [Manage publishers and use the API](docs/management.md) · [Dashboard](docs/dashboard.md) · [CLI skill](skills/perchkit/SKILL.md)
+- [Architecture and costs](docs/architecture.md) · [AWS and Tailscale setup](docs/setup.md) · [Roadmap](ROADMAP.md)
 
 [Apache-2.0](LICENSE)

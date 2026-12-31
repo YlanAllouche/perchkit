@@ -5,7 +5,9 @@ description: Publish, update, share, inspect or roll back sites and Lambda apps 
 
 ## Check the target
 
-Run `perchkit --version` and `perchkit help`. The checkout’s `./bin/perchkit` may differ from the installed binary. Use the chosen binary consistently and prefer `--json` for results.
+Read the private `NODES.md` beside the active CLI profile if present. On Linux this is normally `~/.config/perchkit/NODES.md`. If `PERCHKIT_CONFIG` is set, look in that file’s directory. Use it for the intended purpose of each node, local starter paths and routing conventions. Check live addresses and permissions with the CLI. A guide cannot authorize a deployment. After an approved routing change, update the guide with verified facts only. Keep secrets, guest details, invitation links and personal infrastructure out of published content and the generic skill.
+
+Run `perchkit --version` and `perchkit help`. If the shell cannot find the command, try `~/.local/bin/perchkit`. The checkout’s `./bin/perchkit` may differ from the installed binary. Use the chosen binary consistently and prefer `--json` for results.
 
 - **Direct AWS operator.** Check the active profile with `perchkit doctor --json`.
 - **Creator over Tailscale.** For initial setup on a personal device, run `perchkit connect MANAGEMENT_HOST` with the supplied private address, for example `admin.example.ts.net`. Use a separate `PERCHKIT_CONFIG` path if an operator profile exists. Check `perchkit whoami --json` for identity and grants. AWS permissions stay on the gateway. Keep management off Funnel.
@@ -20,7 +22,7 @@ Run `perchkit --version` and `perchkit help`. The checkout’s `./bin/perchkit` 
 
 ## Choose visitor access
 
-New apps default to **public** for standard AWS operators and **me** for delegated creators. Check profile and manifest overrides. Set the intended audience on first deploy. Resolve ambiguous privacy requirements before publishing.
+New apps default to **public** for standard AWS operators and gateway admins and **me** for delegated creators. Check profile and manifest overrides. Set the intended audience on first deploy. Resolve ambiguous privacy requirements before publishing.
 
 | Visitors | Deploy options |
 | --- | --- |
@@ -42,11 +44,18 @@ Decide who can visit first. Then consider what a script on another path of the s
 
 Before publishing a storage-backed app on a shared hostname, warn that another app on that hostname can call its API with the visitor’s permissions. Explain what that means for this app and recommend a dedicated hostname for sensitive data. Surface any `warning` returned by the CLI. Connected dry runs cannot see the server’s data roles. A warning alone does not block deployment or change the requested audience.
 
-Private apps can share `/SLUG/` or use `--host NODE` at `/` on a preconfigured private Tailscale node mapped to that app. Only admins can assign hosts through management. Use app-relative URLs for both layouts. Each new hostname needs a separately enrolled tsnet node. A shared path reuses the existing node. The CLI cannot provision nodes or dedicated public Funnel hostnames. For guests outside the tailnet, preserve the requested audience and explain this limitation if a separate host is warranted.
+Private apps can share `/SLUG/` or use `--host NODE` at `/` on a preconfigured private Tailscale node mapped to that app. Only admins can assign hosts through management. Use app-relative URLs for both layouts. Each new hostname needs a separately enrolled tsnet node. A shared path reuses the existing node. The CLI selects existing nodes. An operator enrolls new ones.
 
-With `mixedUrl`, public, link and mixed apps use the shared Funnel hostname at `/SLUG/`. Without it, public and link apps use CloudFront. Use the returned URL. Public and mixed files are public. Link access requires a valid invitation session for files and API calls.
+With `mixedUrl`, public, link and mixed apps use the default Funnel hostname at `/SLUG/`. An admin can select an additional configured Funnel node with `--host NODE`. It still uses `/SLUG/` and shares browser privileges with every other app there. Confirm the returned address. Without it, public and link apps use CloudFront. Use the returned URL. Public and mixed files are public. Link access requires a valid invitation session for files and API calls.
 
 Use `viewer()` from `sdk/client.mjs` for mixed UI hints. Authorize API actions in Lambda using `identity(event)` from `sdk/server.mjs`. A link identifies a grant, and a direct Tailscale connection may identify an account. Visitor and organizer roles confer no management permissions.
+
+## RSVP with a private guest list
+
+- Start from `node examples/create.mjs birthday NEW_DIR` in the matching Perchkit checkout. Choose an unused slug. Before its first deployment, check with the operator that the slug has a data role in `apps_with_data`. An admin deploys the reserved slug first. A hostname does not grant storage.
+- Use `--access mixed` for an organizer view on the same address. Select the approved invitation node. Anyone can read the static files, including the sample date and meeting place. Keep private details out of the build and return the guest list only after a server-side organizer check. Verify the actual organizer account.
+- Create one invitation per guest. A forwarded copy carries the same privileges. Leave redemptions unlimited for multiple devices and enforce one reply per invitation in Lambda. The Birthday starter shows the organizer submitted replies. To see pending guests, compare issued grants with replies using stable opaque recipient references.
+- Verify with a synthetic guest before sending. Check the anonymous response, a second session, duplicate submission, organizer-only list and revocation. For important replies agree on recovery or a private export first.
 
 ## Publish, verify and operate
 
