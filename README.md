@@ -13,7 +13,7 @@ With the standard operator profile, **new apps are public by default**. Share a 
   <img src="docs/images/visitors.svg" alt="CloudFront serves public pages and invitation links. An online Tailscale host checks private access, optionally requiring an invitation too. A private app can use a shared path or a dedicated hostname.">
 </picture>
 
-With Funnel configured, public pages and invitation links use the [Tailscale gateway](docs/setup.md#optional-tailnet-gateway) at `https://apps.example.ts.net/name/`. Without Funnel, the AWS deployment uses CloudFront as shown above. Private apps use Tailscale Services. Only share a hostname between mutually trusted apps.
+With Funnel configured, public pages and invitation links use the [Tailscale gateway](docs/setup.md#optional-tailnet-gateway) at `https://apps.example.ts.net/name/`. Without Funnel, the AWS deployment uses CloudFront as shown above. Private apps use a private Tailscale node. Each hostname gets a separate `tsnet` node. Apps like `/random/` and `/artifact/` can share one hostname. Only share a hostname between mutually trusted apps.
 
 ## Publish a page
 
@@ -24,7 +24,7 @@ Use a local AWS operator profile or [connect over Tailscale](#connect-over-tails
 On Linux or macOS, download and run the [installer](docs/install.md).
 
 ```sh
-curl -fsSLo install-perchkit.sh https://raw.githubusercontent.com/YlanAllouche/perchkit/v0.3.0/install.sh
+curl -fsSLo install-perchkit.sh https://raw.githubusercontent.com/YlanAllouche/perchkit/v0.4.0/install.sh
 sh install-perchkit.sh
 export PATH="$HOME/.local/bin:$PATH"
 ```
@@ -84,7 +84,7 @@ printf '%s\n' '<h1>Team notes</h1>' > notes.html
 perchkit deploy notes.html --access tailnet
 ```
 
-**Dedicated hostname** — Serve the page at `/` on its own hostname. Your operator must first map the `notes` Tailscale Service to the `notes` app.
+**Dedicated hostname** — Serve the page at `/` on its own hostname. Your operator must first map the private `notes` node to the `notes` app.
 
 ```sh
 perchkit deploy notes.html --access tailnet --host notes

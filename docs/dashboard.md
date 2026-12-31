@@ -1,6 +1,6 @@
 # Dashboard
 
-For the hosted dashboard, open the private management Service address from a personal Tailscale device. The [management API](management.md) checks your account and app ownership on every request. The People tab lets an administrator add visible Tailscale members, grant creation rights, disable accounts or transfer ownership. A visitor invitation or organizer role alone grants no management access.
+For the hosted dashboard, open the private management address from a personal Tailscale device. The [management API](management.md) checks your account and app ownership on every request. The People tab lets an administrator add visible Tailscale members, grant creation rights, disable accounts or transfer ownership. A visitor invitation or organizer role alone grants no management access.
 
 For a read-only view on your computer, run `perchkit dashboard` and open the full URL it prints. Press Ctrl+C to end the local session.
 

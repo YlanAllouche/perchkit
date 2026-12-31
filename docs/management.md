@@ -4,7 +4,7 @@ One private gateway can serve the dashboard, CLI and agents. Creators use a pers
 
 ## Connect as a creator
 
-Get the private management hostname from your operator. Use the dedicated Tailscale Service, for example `perch-admin.example.ts.net`. Use the same origin in a browser to see the hosted dashboard.
+Get the private management hostname from your operator. Use the dedicated private Tailscale node, for example `perch-admin.example.ts.net`. Use the same origin in a browser to see the hosted dashboard.
 
 ```sh
 perchkit connect perch-admin.example.ts.net

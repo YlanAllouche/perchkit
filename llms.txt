@@ -1,6 +1,6 @@
 # Perchkit
 
-> Deploy prebuilt sites and optional Lambda APIs to AWS with one CLI. Use Tailscale Funnel for public pages and invitation links, or CloudFront without Funnel. Private apps use Tailscale Services.
+> Deploy prebuilt sites and optional Lambda APIs to AWS with one CLI. Use Tailscale Funnel for public pages and invitation links, or CloudFront without Funnel. Private apps use private Tailscale nodes.
 
 Run `perchkit --version` and `perchkit help` first. The CLI supports a local AWS operator profile as well as `perchkit connect HOST`, `perchkit whoami` and optional `--access mixed`. Use the operator-supplied private Tailscale management address, such as `perch-admin.example.ts.net`. The gateway uses operator IAM so creators need no AWS credentials.
 
@@ -16,7 +16,7 @@ Inspect trusted builds with `perchkit deploy PATH --no-build --dry-run --json` a
 - [Install](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/install.md) covers the released binary and source builds.
 - [Management](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/management.md) covers the creator workflow, owner permissions and the private dashboard API.
 - [App guide](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/apps.md) covers `perchkit.json`, build output and Lambda handlers.
-- [Visitor access](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/access.md) explains private Services and revocable invitations. An invitation identifies a grant. It cannot prove who holds the link.
+- [Visitor access](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/access.md) explains private nodes and revocable invitations. An invitation identifies a grant. It cannot prove who holds the link.
 
 ## Examples and SDK
 
@@ -30,6 +30,6 @@ Use `--display-name` for a guest-visible greeting and `--label` for private mana
 ## Operations
 
 - [Architecture](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/architecture.md) traces requests, build outputs and runtimes.
-- [Operator setup](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/setup.md) covers AWS resources, app data roles and Tailscale Services.
+- [Operator setup](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/setup.md) covers AWS resources, app data roles and private Tailscale nodes.
 - [Dashboard](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/dashboard.md) describes local and hosted access.
 - [Roadmap](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/ROADMAP.md) separates in-progress work from longer-term plans.

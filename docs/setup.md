@@ -51,12 +51,13 @@ The direct S3 path uses CloudFront origin access control. HTTP API Gateway has a
 
 ## Optional tailnet gateway
 
-Build with `make tailnet`. Choose a persistent host, enable Tailscale HTTPS, define a Tailscale Service for TCP 443 and authorize the tagged service host. Scope grant policies to intended clients. Set these variables on the host using a private environment file or equivalent.
+Build with `make tailnet`. Run one process per hostname on a persistent host with Tailscale HTTPS enabled. Each process embeds its own `tsnet` node. Give each one a unique, persistent, private state directory and a separate enrollment key. Scope tailnet access to the intended clients. These settings start one shared private app node.
 
 ```sh
-export PERCHKIT_SERVICES=perch,finance=ledger
+export PERCHKIT_MODE=private
+export PERCHKIT_NODE=perch
 export PERCHKIT_OWNERS=alice@example.org
-export TS_STATE_DIR="$HOME/.local/state/perchkit"
+export TS_STATE_DIR="$HOME/.local/state/perchkit/$PERCHKIT_NODE"
 export AWS_REGION=ca-central-1
 export AWS_PROFILE=perchkit
 export TABLE_NAME=perchkit
@@ -64,7 +65,11 @@ export BUCKET_NAME="$(jq -r .bucket profile.json)"
 ./bin/perchkit-tailnet
 ```
 
-Supply a single-use tagged TS_AUTHKEY from a secret store for enrollment. Protect and persist TS_STATE_DIR. Remove the auth key after the first login. Use a narrowly scoped gateway identity with the permissions in the gateway policy when deploying a separate host. Add tailnetUrl to the local JSON profile, for example https://perch.example-tailnet.ts.net. Map tagged owners by stable node ID. A service's name can appear in certificate transparency logs. Hosts are not provisioned by the CLI.
+Supply a single-use tagged `TS_AUTHKEY` from a secret store for enrollment and remove it after login. Use the gateway policy for serving apps. Add `tailnetUrl` to the deployment profile, for example `https://perch.example-tailnet.ts.net`. Use a stable node ID for a tagged owner. Set `PERCHKIT_SUBJECT_KEY_FILE` as described below to send app-scoped account IDs to private APIs. Names may appear in certificate transparency logs.
+
+For a dedicated private origin, run a separate private node with `PERCHKIT_NODE=finance` and `PERCHKIT_MOUNT=ledger`, then deploy `ledger` with `--host finance`. Without a mount, private apps share the node by path. Keep the management profile and Funnel disabled on both types of private app node. Check that the node received its intended DNS name. A suffixed name causes startup to fail.
+
+Existing Service deployments can leave `PERCHKIT_MODE` unset and continue using `PERCHKIT_SERVICES=perch,finance=ledger` and the optional `PERCHKIT_MANAGEMENT_SERVICE`. Before reusing those names for nodes, review grants targeting Services, stop advertisements and free the names. Do not mix legacy Service settings with node modes.
 
 ## Verification and upkeep
 
@@ -83,13 +88,13 @@ make dashboard
 CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o bin/perchkit-tailnet ./cmd/tailnet
 ```
 
-Start with the private gateway settings above. Set `PERCHKIT_NODE` to the desired node name, `PERCHKIT_MANAGEMENT_PROFILE` to an absolute path to a private operator JSON profile and `PERCHKIT_ADMINS` to a comma-separated list of numeric Tailscale user IDs. For EC2 use the Terraform profile output without a workstation's `awsProfile`. Attach a dedicated instance role with the operator policy and, if configured, budget read access. Require IMDSv2. The visitor-only policy cannot publish. Never attach the operator role to application Lambdas. Run the gateway under its own OS user, keep its state directory on encrypted persistent storage, and enable automatic restart.
+Use a separate process with `PERCHKIT_MODE=management`, `PERCHKIT_NODE=perch-admin` and a fresh `TS_STATE_DIR`. Set `PERCHKIT_MANAGEMENT_PROFILE` to an absolute path to a private operator JSON profile and `PERCHKIT_ADMINS` to a comma-separated list of numeric Tailscale user IDs. For EC2 use the Terraform profile output without a workstation's `awsProfile`. Attach a dedicated instance role with the operator policy and, if configured, budget read access. Require IMDSv2. The visitor-only policy cannot publish. Never attach the operator role to application Lambdas. Run the gateway under its own OS user, keep its state directory on encrypted persistent storage, and enable automatic restart.
 
-Define a separate Tailscale Service for TCP 443 named `perch-admin` or set `PERCHKIT_MANAGEMENT_SERVICE` to a distinct service name. Keep this name out of `PERCHKIT_SERVICES`. Approve the gateway advertisement and allow intended users to reach this Service. Open `https://perch-admin.example.ts.net/` using your own tailnet suffix or follow the [management guide](management.md). The CLI and hosted dashboard use the same private API. The listener checks the destination, looks up the actual source with WhoIs and requires an untagged personal device for management. Keep the management API off public proxies. Builds run on the creator's machine. Shared app origins require mutual trust.
+Allow intended users to reach this private node on TCP 443. Open `https://perch-admin.example.ts.net/` using your own tailnet suffix or follow the [management guide](management.md). The CLI and hosted dashboard use the same private API. The listener checks the destination, looks up the actual source with WhoIs and requires an untagged personal device for management. Keep the management API off public proxies. Builds run on the creator's machine. Shared app origins require mutual trust.
 
 ### Optional public and private visitors at one address
 
-Use this only for applications intended to be reachable from the internet. Permit Funnel for the selected gateway node in your Tailscale policy. Set `mixedUrl` in the deployment profiles to its HTTPS node origin, without a path or port. Create a private key once, keep it outside the repository, and back it up with the node state. Replacing it changes the app-scoped visitor identifiers.
+Run a separate process with `PERCHKIT_MODE=funnel`, `PERCHKIT_NODE=perch-apps`, its own `TS_STATE_DIR`, the app table and bucket settings and no management profile. Use this only for applications intended to be reachable from the internet. Permit Funnel for the selected gateway node in your Tailscale policy. Set `mixedUrl` in the deployment profiles to its HTTPS node origin, without a path or port. Create a private key once, keep it outside the repository, and back it up with the node state. Replacing it changes the app-scoped visitor identifiers.
 
 ```sh
 umask 077
@@ -99,6 +104,6 @@ export PERCHKIT_FUNNEL=on
 export PERCHKIT_ORGANIZERS='{"blog":["12345"],"birthday":["12345"]}'
 ```
 
-Restart the gateway. With `mixedUrl` configured, public, invitation-only and mixed apps use the node’s HTTPS port 443 at `/name/`. Only mixed apps receive a Tailscale subject. Deploy the updated AWS gateway Lambda and Tailscale gateway before upgrading the CLI. To move an existing CloudFront app, reapply its audience with `perchkit access NAME --access public` or `--access link`. Check that files fit the 4 MiB gateway limit first. This retires the old route. Redistribute invitation links using the new base address and original fragment, or issue fresh grants. Without `mixedUrl`, public and invitation apps continue to use CloudFront. The listener for internet visitors accepts Funnel connections only. A separate listener accepts direct tailnet peers and resolves them with WhoIs. Both use the same URL. Use verified numeric IDs in the optional organizer map. App owners also have organizer access on direct personal connections. Verify the anonymous path from outside the tailnet and check authorization on the actual API, including a rejected write. Keep management on its separate private Service.
+Restart the gateway. With `mixedUrl` configured, public, invitation-only and mixed apps use the node’s HTTPS port 443 at `/name/`. Only mixed apps receive a Tailscale subject. Deploy the updated AWS gateway Lambda and Tailscale gateway before upgrading the CLI. To move an existing CloudFront app, reapply its audience with `perchkit access NAME --access public` or `--access link`. Check that files fit the 4 MiB gateway limit first. This retires the old route. Redistribute invitation links using the new base address and original fragment, or issue fresh grants. Without `mixedUrl`, public and invitation apps continue to use CloudFront. The listener for internet visitors accepts Funnel connections only. A separate listener accepts direct tailnet peers and resolves them with WhoIs. Both use the same URL. Use verified numeric IDs in the optional organizer map. App owners also have organizer access on direct personal connections. Verify the anonymous path from outside the tailnet and check authorization on the actual API, including a rejected write. Keep management on its separate private node.
 
-One host is a single failure point for all Funnel apps, management and tailnet routes. Apps still on CloudFront continue independently. To migrate a host, enroll a new tagged instance, approve its existing Service advertisements, verify the new host and both audiences, then retire the old gateway. Do not run two machines on a copy of the same node state.
+One host is a single failure point for all Funnel apps, management and tailnet routes. Apps still on CloudFront continue independently. When moving a node, stop the old instance before restoring its state. Verify DNS, HTTPS and both audiences. Do not run two machines on a copy of the same node state.
