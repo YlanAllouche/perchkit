@@ -62,7 +62,10 @@ func (g *Gateway) allowed(a model.App, id *Identity, shared, mixed bool) bool {
 		return false
 	}
 	if mixed {
-		return a.Access == "mixed" && a.Host == "" && !shared
+		return a.Host == "" && !shared && (a.Access == "mixed" || a.Funnel && (a.Access == "public" || a.Access == "link"))
+	}
+	if a.Funnel {
+		return false
 	}
 	if id == nil {
 		return shared && a.Access == "link" || !shared && a.Access == "public"
@@ -179,6 +182,11 @@ func (g *Gateway) serve(ctx context.Context, r Request, id *Identity, mixed bool
 		e.Kind = "navigation"
 		e.Route = "/"
 	}
+	// Public and invitation-only apps never receive or record a direct
+	// visitor's Tailscale identity. Only mixed apps opt into both identities.
+	if mixed && a.Access != "mixed" {
+		id = nil
+	}
 	if id != nil {
 		e.Actor = id.Login
 		e.Device = id.Name
@@ -226,13 +234,13 @@ func (g *Gateway) serve(ctx context.Context, r Request, id *Identity, mixed bool
 		return
 	}
 	var share model.Share
-	if a.Access == "link" || a.Access == "tailnet-link" || mixed {
+	if a.Access == "link" || a.Access == "tailnet-link" || a.Access == "mixed" {
 		if rel == "_open" {
 			return g.open(ctx, r, base, &e)
 		}
 		req := http.Request{Header: http.Header{"Cookie": r.Cookies}}
 		cookie, err := req.Cookie(cookieName(slug))
-		if err != nil && !mixed {
+		if err != nil && a.Access != "mixed" {
 			e.Kind = "denied"
 			return status(404)
 		}
@@ -251,7 +259,7 @@ func (g *Gateway) serve(ctx context.Context, r Request, id *Identity, mixed bool
 			e.ShareID = share.ID
 		}
 	}
-	viewer := mixed && rel == "_perchkit/viewer"
+	viewer := mixed && a.Access == "mixed" && rel == "_perchkit/viewer"
 	if mixed && (viewer || api) && id != nil && id.UserID != "" && len(g.SubjectKey) < 32 {
 		return status(503)
 	}
