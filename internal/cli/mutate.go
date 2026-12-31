@@ -54,11 +54,14 @@ func (p profile) location(a model.App) (string, error) {
 		}
 		return p.MixedURL + "/" + a.Slug + "/", nil
 	case "public", "link":
-		if p.URL == "" {
+		if p.URL == "" && p.MixedURL == "" {
 			return "", errors.New("profile requires a public url")
 		}
 		if a.Host != "" {
 			return "", errors.New("dedicated hosts are available only for tailnet apps")
+		}
+		if p.MixedURL != "" {
+			return p.MixedURL + "/" + a.Slug + "/", nil
 		}
 		if a.Access == "link" {
 			return p.URL + "/s/" + a.Slug + "/", nil
@@ -130,7 +133,10 @@ func (c *client) configure(a *model.App, access string, o options) error {
 		}
 		a.ExpiresAt = t
 	}
-	if a.Access == "public" {
+	// Persist routing separately from audience. An old CloudFront app stays
+	// on its original path until the operator explicitly updates it.
+	a.Funnel = c.MixedURL != "" && (a.Access == "public" || a.Access == "link" || a.Access == "mixed")
+	if cloudFrontFiles(*a) {
 		if o["spa"] != "" {
 			return errors.New("SPA fallback requires gateway access, use a hash router for a public static build")
 		}
@@ -146,15 +152,17 @@ func (c *client) configure(a *model.App, access string, o options) error {
 	return nil
 }
 
+func cloudFrontFiles(a model.App) bool { return a.Access == "public" && !a.Funnel }
+
 // Keep the previous immutable release addressable until the static projection
 // is complete. Failed updates restore the old public files before returning.
 func (c *client) activate(ctx context.Context, old, next model.App) error {
 	var version string
-	if next.Access == "public" && !next.Paused {
+	if cloudFrontFiles(next) && !next.Paused {
 		version = next.Version
 	}
 	var err error
-	change := old.Access == "public" || next.Access == "public"
+	change := cloudFrontFiles(old) || cloudFrontFiles(next)
 	if change {
 		err = c.syncPublic(ctx, next.Slug, version)
 	}
@@ -165,7 +173,7 @@ func (c *client) activate(ctx context.Context, old, next model.App) error {
 		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
 		defer cancel()
 		var restore string
-		if old.Access == "public" && !old.Paused {
+		if cloudFrontFiles(old) && !old.Paused {
 			restore = old.Version
 		}
 		if restoreErr := c.syncPublic(cleanup, next.Slug, restore); restoreErr != nil {
@@ -200,7 +208,7 @@ func (c *client) publish(ctx context.Context, b *deploy.Bundle, o options) (mode
 	if err := c.configure(&a, b.Access, o); err != nil {
 		return a, inputError(err.Error())
 	}
-	if a.Access != "public" {
+	if !cloudFrontFiles(a) {
 		for _, f := range b.Files {
 			if len(f.Data) > 4<<20 {
 				return a, inputError("a file exceeds the protected gateway limit of 4 MiB")
@@ -276,7 +284,7 @@ func (c *client) remove(ctx context.Context, a model.App) error {
 			}
 		}
 	}
-	if a.Access == "public" {
+	if cloudFrontFiles(a) {
 		if err := c.syncPublic(ctx, a.Slug, ""); err != nil {
 			return err
 		}

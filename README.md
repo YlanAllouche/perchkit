@@ -13,7 +13,7 @@ With the standard operator profile, **new apps are public by default**. Share a 
   <img src="docs/images/visitors.svg" alt="CloudFront serves public pages and invitation links. An online Tailscale host checks private access, optionally requiring an invitation too. A private app can use a shared path or a dedicated hostname.">
 </picture>
 
-Public apps share a CloudFront hostname. Private apps need a [Tailscale gateway](docs/setup.md#optional-tailnet-gateway) that stays online. Only share a hostname between mutually trusted apps.
+With Funnel configured, public pages and invitation links use the [Tailscale gateway](docs/setup.md#optional-tailnet-gateway) at `https://apps.example.ts.net/name/`. Without Funnel, the AWS deployment uses CloudFront as shown above. Private apps use Tailscale Services. Only share a hostname between mutually trusted apps.
 
 ## Publish a page
 
@@ -24,7 +24,7 @@ Use a local AWS operator profile or [connect over Tailscale](#connect-over-tails
 On Linux or macOS, download and run the [installer](docs/install.md).
 
 ```sh
-curl -fsSLo install-perchkit.sh https://raw.githubusercontent.com/YlanAllouche/perchkit/v0.2.0/install.sh
+curl -fsSLo install-perchkit.sh https://raw.githubusercontent.com/YlanAllouche/perchkit/v0.3.0/install.sh
 sh install-perchkit.sh
 export PATH="$HOME/.local/bin:$PATH"
 ```
@@ -117,7 +117,7 @@ The example saves one answer per invitation in DynamoDB. Anyone with the same va
 
 ## What runs on AWS?
 
-CloudFront serves public files directly and sends invitations and API calls to the gateway Lambda. Private requests go through your Tailscale host. The diagram uses the clock’s default name, `clock`.
+The Funnel gateway reads each release directly from storage and calls the app Lambda for API requests. In the AWS-only setup shown below, CloudFront serves public files directly and sends invitations and API calls to the gateway Lambda. Private requests go through your Tailscale host. The diagram uses the clock’s default name, `clock`.
 
 <picture>
   <source media="(max-width: 635px)" srcset="docs/images/requests-phone.svg">
@@ -130,12 +130,14 @@ CloudFront serves public files directly and sends invitations and API calls to t
 
 Install the CLI above and follow the [creator guide](docs/management.md).
 
-On a personal Tailscale device, set `MANAGEMENT_HOST` to the private dashboard and API address supplied by your operator, such as `gateway.example.ts.net:9443`. If you have an operator profile, point `PERCHKIT_CONFIG` at a new file first.
+On a personal Tailscale device, set `MANAGEMENT_HOST` to the private dashboard and API address supplied by your operator, such as `perch-admin.example.ts.net`. If you have an operator profile, point `PERCHKIT_CONFIG` at a new file first.
 
 ```sh
 perchkit connect "$MANAGEMENT_HOST"
 perchkit whoami
 ```
+
+The private dashboard uses the same address. Use **People** to register creators and **Shares** on an invitation-enabled app to issue a personalized link.
 
 The gateway uses the operator’s AWS IAM role, so creators need no AWS credentials. Admins grant creation rights to trusted users and can manage every app. Delegated creators own their apps, which default to private access (`me`).
 

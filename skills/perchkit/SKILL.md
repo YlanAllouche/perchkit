@@ -8,7 +8,7 @@ description: Publish, update, share, inspect or roll back sites and Lambda apps 
 Run `perchkit --version` and `perchkit help`. The checkout’s `./bin/perchkit` may differ from the installed binary. Use the chosen binary consistently and prefer `--json` for results.
 
 - **Direct AWS operator.** Check the active profile with `perchkit doctor --json`. The v0.1.0 installer supports this workflow and lacks `connect`, `whoami` and `mixed`.
-- **Creator over Tailscale.** For initial setup on a personal device, run `perchkit connect MANAGEMENT_HOST` with the supplied private address, for example `gateway.example.ts.net:9443`. Use a separate `PERCHKIT_CONFIG` path if an operator profile exists. Check `perchkit whoami --json` for identity and grants. AWS permissions stay on the gateway. Keep management off Funnel.
+- **Creator over Tailscale.** For initial setup on a personal device, run `perchkit connect MANAGEMENT_HOST` with the supplied private address, for example `perch-admin.example.ts.net`. Use a separate `PERCHKIT_CONFIG` path if an operator profile exists. Check `perchkit whoami --json` for identity and grants. AWS permissions stay on the gateway. Keep management off Funnel.
 - If blocked, report the missing capability and prepare the build locally where possible. Never substitute operator credentials, grant privileges or widen the audience to work around a denial.
 
 ## Prepare the deployment
@@ -32,14 +32,14 @@ New apps default to **public** for standard AWS operators and **me** for delegat
 | Allowed peers with an invitation | `--access tailnet-link` |
 | Direct Tailscale visitors and internet guests | `--access mixed` with opt-in Funnel |
 
-Private apps use `/SLUG/` on a shared host or `/` with `--host SERVICE` on a preconfigured dedicated Tailscale Service. Only admins can set `--host` through management. Mixed apps use one shared Funnel hostname at `/SLUG/`. Their files are public. Share a browser origin only among mutually trusted publishers.
+Private apps use `/SLUG/` on a shared host or `/` with `--host SERVICE` on a preconfigured dedicated Tailscale Service. Only admins can set `--host` through management. When mixedUrl is configured, public, link and mixed apps use the shared Funnel hostname at `/SLUG/`. Otherwise public and link apps use CloudFront. Use the returned URL. Their files are public. Share a browser origin only among mutually trusted publishers.
 
 Use `viewer()` from `sdk/client.mjs` for mixed UI hints. Authorize API actions in Lambda using `identity(event)` from `sdk/server.mjs`. A link identifies a grant, and a direct Tailscale connection may identify an account. Visitor and organizer roles confer no management permissions.
 
 ## Publish, verify and operate
 
 - Publish the inspected build with the same options, dropping only `--dry-run`. Check the returned URL, assets, API reads and unauthorized access. For mixed apps, test guest and direct paths separately. Report audience, version, expiry and verification limits.
-- Issue separate links only when requested. `perchkit share SLUG --recipient OPAQUE_REF --expires 7d --json` sets an explicit deadline. Keep secrets out of logs and source. Deliver only as authorized. Never test with a recipient’s one-use link.
+- Issue separate links only when requested. Use `--display-name` only for names a guest may see, and `--label` for private labels. `perchkit share SLUG --recipient OPAQUE_REF --expires 7d --json` sets an explicit deadline. Keep secrets out of logs and source. Deliver only as authorized. Never test with a recipient’s one-use link.
 - After a timeout, inspect status, releases or shares before retrying a write. Scope activity, audit, stats and logs to the requested app. Minimize personal details. Redemption counts cannot establish submission counts.
-- Use `perchkit revoke SLUG --id ID --json` for one invitation. Use `perchkit rollback SLUG --version VERSION --json` to restore code while preserving access and data. Verify afterward. `pause` and `resume` preserve invitations. Removal revokes them and requires an admin on the gateway. App data persists by default.
-- Only administer grants when explicitly requested. In a management admin session, check `users` for the verified Tailscale ID. `grant USER_ID --trust-shared-origin` permits creation by a trusted publisher. `revoke-creator USER_ID` stops creation but leaves ownership intact. `transfer SLUG --id USER_ID` changes ownership.
+- Use `perchkit revoke SLUG --id ID --json` for one invitation. Use `perchkit rollback SLUG --version NUMBER_OR_ID --json` to restore code while preserving access and data. Verify afterward. `pause` and `resume` preserve invitations. Removal revokes them and requires an admin on the gateway. App data persists by default.
+- Use `directory` and `add-user USER_ID` to register a visible personal account when asked. Membership grants no publishing rights. Only administer grants when explicitly requested. In a management admin session, check `users` for the verified Tailscale ID. `grant USER_ID --trust-shared-origin` permits creation by a trusted publisher. `revoke-creator USER_ID` stops creation but leaves ownership intact. `transfer SLUG --id USER_ID` changes ownership.

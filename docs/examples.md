@@ -52,8 +52,10 @@ Open the URL over Tailscale as an organizer. Select **New article**, enter a tit
 node examples/create.mjs birthday birthday
 perchkit deploy birthday --dry-run
 perchkit deploy birthday
-perchkit share birthday --recipient guest-1 --expires 7d
+perchkit share birthday --display-name Alex --recipient guest-1 --expires 7d
 ```
+
+After redemption, the birthday API reads `identity(event).displayName` from the verified grant. The guest page uses text content to show “Welcome, Alex!” and falls back to a generic heading when no name was set. Organizers see the guest list instead.
 
 The printed invitation URL is secret. Issue a separate link for each guest, using opaque recipient references. Open a test link in a non-organizer browser and reply. Reopen the same link on another device to see confirmation. The gateway identifies the link holder by grant. Forwarding a link lets another person use the same slot. A new link creates a new slot, even for the same recipient.
 

@@ -7,7 +7,7 @@ New apps default to public for operators unless overridden. Delegated creators d
 | Access | Who can open the app | Route |
 | --- | --- | --- |
 | public | Anyone on the internet | /name/ |
-| link | Anyone with a valid invitation | /s/name/ |
+| link | Anyone with a valid invitation | /name/ with Funnel or /s/name/ on CloudFront |
 | me | Configured owner identities | Private /name/ |
 | team | Approved identities plus owners | Private /name/ |
 | tailnet | Peers with service access | Private /name/ |
@@ -40,10 +40,12 @@ The [server-side invitation helper](../internal/store/invitations.mjs) can creat
 
 ## What your app owns
 
-Perchkit supplies the invitation ID and optional recipient reference to the authorized backend. Your app decides what that visitor may do. For example, the [RSVP handler](../examples/rsvp/api/rsvp.ts) accepts an answer and its [storage adapter](../examples/rsvp/api/index.ts) writes once per grant using a DynamoDB condition. Two links issued to the same recipient have different grant IDs. If your rule is one answer per verified person, add identity verification and enforce that rule in your app.
+Perchkit supplies the invitation ID, optional guest name and optional recipient reference to the authorized backend. Your app decides what that visitor may do. For example, the [RSVP handler](../examples/rsvp/api/rsvp.ts) accepts an answer and its [storage adapter](../examples/rsvp/api/index.ts) writes once per grant using a DynamoDB condition. Two links issued to the same recipient have different grant IDs. If your rule is one answer per verified person, add identity verification and enforce that rule in your app.
 
 | Redeem a link | Answer in the example | Revisit after answering |
 | --- | --- | --- |
 | ![Open invitation](images/invite.png) | ![Garden supper question](images/rsvp.png) | ![Saved answer](images/confirmed.png) |
+
+Use `--display-name Alex` for a guest-visible greeting. The private `--label` is for management. Anyone with the link can see the guest name if the app displays it.
 
 Track the grant ID alongside a private guest list. Inspect consumption in **Shares** and check the answer in the app's own data. A redeemed invitation does not mean a guest answered yes. Keep the link secret, avoid putting real names in labels and revoke lost links individually.
