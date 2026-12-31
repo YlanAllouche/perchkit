@@ -30,7 +30,7 @@ export function Dashboard() {
   const subheads = {
     Applications: 'Inspect deployments and their current audience.',
     Releases: 'Inspect release history for one application.',
-    Activity: 'Up to 200 recent gateway requests. Direct public files served from storage are excluded.',
+    Activity: 'Up to 200 recent requests. Public HTML visits may be delayed or missing.',
     Shares: 'Review invitation limits and expiry. Secret links are never displayed here.',
     Devices: 'Identified Tailscale devices in the latest 200 requests, ordered by last access.',
     Audit: 'Up to 200 recent changes recorded by Perchkit.',

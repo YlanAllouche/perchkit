@@ -22,11 +22,11 @@ For a manual install, download the matching binary and SHA256SUMS from the relea
 
 ```sh
 mkdir hello-perch
-printf '%s\\n' '<h1>It works.</h1>' > hello-perch/index.html
+printf '%s\n' '<h1>It works.</h1>' > hello-perch/index.html
 perchkit deploy hello-perch --dry-run
 ```
 
-Review the files, name and audience. A build command in a project runs locally even during a dry run. Use trusted projects or pass `--no-build`.
+Review the files and name. An empty access field uses the configured default for a new app. A build command in a project runs locally even during a dry run. Use trusted projects or pass `--no-build`.
 
 ## Publish
 
