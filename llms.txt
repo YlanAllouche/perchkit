@@ -25,7 +25,7 @@ Inspect trusted builds with `perchkit deploy PATH --no-build --dry-run --json` a
 - [Examples](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/examples.md) cover the React + Vite starter and two mixed apps, blog and birthday. Mixed apps serve public files at `/slug/` on a shared Funnel hostname. Management stays private.
 - [Starter copier](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/examples/create.mjs) copies a project and its SDK imports with `node examples/create.mjs react NEW_DIR`, or choose `invite` for a greeting, `blog` for Markdown or `birthday` for replies.
 - [Browser SDK](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/sdk/client.mjs) provides `api()` for app-relative requests and `viewer()` for mixed apps.
-- [Lambda SDK](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/sdk/server.mjs) reads trusted identity and manages forms and records. Authorize writes and reports on the server. DynamoDB app data persists by default.
+- [Lambda SDK](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/sdk/server.mjs) reads trusted identity and manages forms and records. Authorize writes and reports on the server. Check `visitor.owner`, `visitor.creator` or `visitor.organizer` for each action using the [backend permission example](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/examples.md#authorize-actions-in-your-backend). DynamoDB app data persists by default.
 
 Use `--display-name` for a guest-visible greeting and `--label` for private management. The API supplies the verified grant to the backend. Only admins can register members with `directory` and `add-user ID`. Creator access is a separate grant. Use `releaseNumber` or the original version for rollback.
 

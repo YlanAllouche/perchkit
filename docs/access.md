@@ -81,7 +81,7 @@ A link preview uses zero sessions. Confirming an invitation uses one. Reloading 
 
 ## What your app owns
 
-Perchkit supplies the visitor identity. Your Lambda chooses how to use it. For example, the [birthday app](../examples/birthday/api/index.mjs) checks the organizer role first, then the invitation, then falls back to a public view. The organizer can read replies. A guest can submit once. Everyone else can see the event details.
+Perchkit supplies the visitor identity. A mixed or private API can [check ownership and creator grants independently](examples.md#authorize-actions-in-your-backend) without changing node settings for each app. Your Lambda chooses how to use it. For example, the [birthday app](../examples/birthday/api/index.mjs) checks the organizer role first, then the invitation, then falls back to a public view. The organizer can read replies. A guest can submit once. Everyone else can see the event details.
 
 If a request times out after saving, **Check again** reads the current result. A conditional DynamoDB write prevents two submissions from overwriting each other. The [RSVP app](../examples/rsvp/api/index.ts) lets the link holder read the saved answer. The birthday app reveals only whether someone answered. Choose that behavior with forwarded links in mind.
 
