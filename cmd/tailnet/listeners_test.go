@@ -15,12 +15,12 @@ import (
 type mixedRepo struct{ fake }
 
 func (*mixedRepo) App(context.Context, string) (model.App, error) {
-	return model.App{Slug: "blog", Access: "mixed", OwnerID: "54321", URL: "https://apps.example.ts.net/blog/"}, nil
+	return model.App{Slug: "blog", Access: "mixed", Funnel: true, OwnerID: "54321", URL: "https://apps.example.ts.net/blog/"}, nil
 }
 
 func TestSameAddressDifferentListeners(t *testing.T) {
 	repo := new(mixedRepo)
-	g := &gateway.Gateway{Repo: repo, Backend: repo, SubjectKey: make([]byte, 32)}
+	g := &gateway.Gateway{FunnelHost: "apps.example.ts.net", Repo: repo, Backend: repo, SubjectKey: make([]byte, 32)}
 	peer := &tailcfg.Node{StableID: "device"}
 	resolve := func(_ context.Context, address string) (*apitype.WhoIsResponse, error) {
 		if address != "100.64.0.1:4567" {

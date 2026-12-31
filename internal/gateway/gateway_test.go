@@ -109,6 +109,7 @@ func TestCompactInvitation(t *testing.T) {
 			case "link":
 				path = "/s/party/i"
 			case "mixed":
+				g, f = mixedSample()
 				serve = g.ServeMixed
 			case "tailnet-link":
 				id = &Identity{Node: "guest"}

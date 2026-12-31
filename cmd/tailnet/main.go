@@ -138,6 +138,7 @@ func run(ctx context.Context) error {
 	case "private":
 		serve(direct, name, appHandler(g, name, lc.WhoIs, c.node, c.mount, false), false)
 	case "funnel":
+		g.FunnelHost = name
 		funnel, err := srv.ListenFunnel("tcp", ":443", tsnet.FunnelOnly())
 		if err != nil {
 			return err
