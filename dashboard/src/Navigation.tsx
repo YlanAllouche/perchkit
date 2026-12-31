@@ -18,7 +18,7 @@ export function Navigation({ view, go }: { view: View; go: Navigate }) {
     <header>
       <div className="wrap upper">
         <div className="brand">
-          <img width="34" height="34" src={logo} alt="" />
+          <img width="48" height="48" src={logo} alt="" />
           Perchkit
         </div>
         <span className="local">

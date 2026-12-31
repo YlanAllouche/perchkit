@@ -1,35 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 380" width="1080" height="380" font-family="Arial, sans-serif">
 <title>A public site and its optional API</title>
-<defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#006d57"/></marker></defs>
-<rect width="100%" height="100%" rx="16" fill="#f6f8f6"/>
-<text x="32" y="53" text-anchor="start" fill="#153a32" font-size="32" font-weight="700">One URL for your site and API</text>
+<defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#963D2B"/></marker></defs>
+<rect width="100%" height="100%" rx="16" fill="#FFF6ED"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" x="32" y="17" width="48" height="48">
+  <title>Perchkit</title>
+  <circle cx="39" cy="20" r="18" fill="#FFCA8A"/>
+  <path fill="#532941" d="M3 47 17 28C28 12 30 7 40 7Q51 7 54 17L63 21 53 24Q51 47 27 47H21L8 56l4-11Z"/>
+  <path fill="#EB7353" d="M17 36Q27 18 41 25 35 39 17 36Z"/>
+  <circle cx="44" cy="16" r="2.7" fill="#FFF6ED"/>
+  <path d="M18 54H57 M30 46v8 M38 46v8" fill="none" stroke="#532941" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.3"/>
+</svg>
+<text x="89" y="53" text-anchor="start" fill="#532941" font-size="32" font-weight="700">One URL for your site and API</text>
 <g transform="translate(32 98)">
-  <rect width="265" height="106" rx="13" stroke-width="2" stroke="#b9cec4" fill="white"/>
-  <g transform="translate(16 34)" fill="none" stroke="#006d57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="32" height="26" rx="3"/><path d="M2 11H34M7 7.5h1m4 0h1M9 18h17M9 23h10"/></g>
-  <text x="66" y="44" text-anchor="start" fill="#153a32" font-size="25" font-weight="700">Browser</text>
-  <text x="66" y="76" text-anchor="start" fill="#475952" font-size="19" font-weight="400">A visitor opens a link</text>
+  <rect width="265" height="106" rx="13" stroke-width="2" stroke="#D8BFB9" fill="white"/>
+  <g transform="translate(16 34)" fill="none" stroke="#963D2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="32" height="26" rx="3"/><path d="M2 11H34M7 7.5h1m4 0h1M9 18h17M9 23h10"/></g>
+  <text x="66" y="44" text-anchor="start" fill="#532941" font-size="25" font-weight="700">Browser</text>
+  <text x="66" y="76" text-anchor="start" fill="#694D5A" font-size="19" font-weight="400">A visitor opens a link</text>
 </g>
-<path d="M297 151H402" stroke="#006d57" stroke-width="3" fill="none" marker-end="url(#end)"/><text x="350" y="134" text-anchor="middle" fill="#006d57" font-size="19" font-weight="600">HTTPS</text>
+<path d="M297 151H402" stroke="#963D2B" stroke-width="3" fill="none" marker-end="url(#end)"/><text x="350" y="134" text-anchor="middle" fill="#963D2B" font-size="19" font-weight="600">HTTPS</text>
 <g transform="translate(410 98)">
-  <rect width="265" height="106" rx="13" stroke-width="2" stroke="#73aa96" fill="#e4f3eb"/>
-  <g transform="translate(16 34)" fill="none" stroke="#006d57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 28a8 8 0 1 1 0-16 10 10 0 0 1 19 3 7 7 0 0 1-2 13z"/><path d="M13 20h10m-4-4 4 4-4 4"/></g>
-  <text x="66" y="44" text-anchor="start" fill="#153a32" font-size="25" font-weight="700">CloudFront</text>
-  <text x="66" y="76" text-anchor="start" fill="#475952" font-size="19" font-weight="400">Routes by path</text>
+  <rect width="265" height="106" rx="13" stroke-width="2" stroke="#EB7353" fill="#FFE5CE"/>
+  <g transform="translate(16 34)" fill="none" stroke="#963D2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 28a8 8 0 1 1 0-16 10 10 0 0 1 19 3 7 7 0 0 1-2 13z"/><path d="M13 20h10m-4-4 4 4-4 4"/></g>
+  <text x="66" y="44" text-anchor="start" fill="#532941" font-size="25" font-weight="700">CloudFront</text>
+  <text x="66" y="76" text-anchor="start" fill="#694D5A" font-size="19" font-weight="400">Routes by path</text>
 </g>
-<path d="M675 151H775" stroke="#006d57" stroke-width="3" fill="none" marker-end="url(#end)"/><text x="725" y="134" text-anchor="middle" fill="#006d57" font-size="19" font-weight="600">Files</text>
+<path d="M675 151H775" stroke="#963D2B" stroke-width="3" fill="none" marker-end="url(#end)"/><text x="725" y="134" text-anchor="middle" fill="#963D2B" font-size="19" font-weight="600">Files</text>
 <g transform="translate(783 98)">
-  <rect width="265" height="106" rx="13" stroke-width="2" stroke="#b9cec4" fill="white"/>
-  <g transform="translate(16 34)" fill="none" stroke="#006d57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="18" cy="8" rx="14" ry="5"/><path d="M4 8l4 20q10 7 20 0l4-20M7 20q11 6 22 0"/></g>
-  <text x="66" y="44" text-anchor="start" fill="#153a32" font-size="25" font-weight="700">S3</text>
-  <text x="66" y="76" text-anchor="start" fill="#475952" font-size="19" font-weight="400">HTML, CSS, images</text>
+  <rect width="265" height="106" rx="13" stroke-width="2" stroke="#D8BFB9" fill="white"/>
+  <g transform="translate(16 34)" fill="none" stroke="#963D2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="18" cy="8" rx="14" ry="5"/><path d="M4 8l4 20q10 7 20 0l4-20M7 20q11 6 22 0"/></g>
+  <text x="66" y="44" text-anchor="start" fill="#532941" font-size="25" font-weight="700">S3</text>
+  <text x="66" y="76" text-anchor="start" fill="#694D5A" font-size="19" font-weight="400">HTML, CSS, images</text>
 </g>
-<path d="M543 204V295H775" stroke="#006d57" stroke-width="3" fill="none" marker-end="url(#end)"/><text x="666" y="278" text-anchor="middle" fill="#006d57" font-size="19" font-weight="600">API requests</text>
+<path d="M543 204V295H775" stroke="#963D2B" stroke-width="3" fill="none" marker-end="url(#end)"/><text x="666" y="278" text-anchor="middle" fill="#963D2B" font-size="19" font-weight="600">API requests</text>
 <g transform="translate(783 242)">
-  <rect width="265" height="106" rx="13" stroke-width="2" stroke="#73aa96" fill="#e4f3eb"/>
-  <g transform="translate(16 34)" fill="none" stroke="#006d57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="3" d="M8 5h7l11 25h6M4 30l10-17"/></g>
-  <text x="66" y="44" text-anchor="start" fill="#153a32" font-size="25" font-weight="700">Lambda</text>
-  <text x="66" y="76" text-anchor="start" fill="#475952" font-size="19" font-weight="400">Optional app code</text>
+  <rect width="265" height="106" rx="13" stroke-width="2" stroke="#EB7353" fill="#FFE5CE"/>
+  <g transform="translate(16 34)" fill="none" stroke="#963D2B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="3" d="M8 5h7l11 25h6M4 30l10-17"/></g>
+  <text x="66" y="44" text-anchor="start" fill="#532941" font-size="25" font-weight="700">Lambda</text>
+  <text x="66" y="76" text-anchor="start" fill="#694D5A" font-size="19" font-weight="400">Optional app code</text>
 </g>
-<text x="32" y="282" text-anchor="start" fill="#153a32" font-size="24" font-weight="700">Static site only?</text>
-<text x="32" y="317" text-anchor="start" fill="#475952" font-size="20" font-weight="400">No Lambda runs when a visitor opens a file.</text>
+<text x="32" y="282" text-anchor="start" fill="#532941" font-size="24" font-weight="700">Static site only?</text>
+<text x="32" y="317" text-anchor="start" fill="#694D5A" font-size="20" font-weight="400">No Lambda runs when a visitor opens a file.</text>
 </svg>

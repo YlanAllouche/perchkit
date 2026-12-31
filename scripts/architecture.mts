@@ -1,7 +1,10 @@
 // Run with Node 24 from the repository root. Coordinates are in SVG viewBox units.
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 
-const ink = '#153a32', green = '#006d57', gray = '#475952'
+const ink = '#532941', accent = '#963D2B', gray = '#694D5A'
+// Inline the approved mark so the diagrams work as standalone images on GitHub.
+const bird = readFileSync('favicon.svg', 'utf8').trim()
+  .replace('width="64" height="64"', 'x="32" y="17" width="48" height="48"')
 const icons = {
   page: '<rect x="2" y="4" width="32" height="26" rx="3"/><path d="M2 11H34M7 7.5h1m4 0h1M9 18h17M9 23h10"/>',
   cloud:
@@ -19,28 +22,29 @@ const label = (x: number, y: number, text: string, size = 21, weight = 500, colo
 
 function block(x: number, y: number, icon: keyof typeof icons, title: string, sub: string, tint = false) {
   return `<g transform="translate(${x} ${y})">
-  <rect width="265" height="106" rx="13" stroke-width="2" stroke="${tint ? '#73aa96' : '#b9cec4'}" fill="${tint ? '#e4f3eb' : 'white'}"/>
-  <g transform="translate(16 34)" fill="none" stroke="${green}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${icons[icon]}</g>
+  <rect width="265" height="106" rx="13" stroke-width="2" stroke="${tint ? '#EB7353' : '#D8BFB9'}" fill="${tint ? '#FFE5CE' : 'white'}"/>
+  <g transform="translate(16 34)" fill="none" stroke="${accent}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${icons[icon]}</g>
   ${label(66, 44, title, 25, 700)}
   ${label(66, 76, sub, 19, 400, gray)}
 </g>`
 }
 
 const arrow = (path: string, x: number, y: number, text: string, anchor = 'middle') =>
-  `<path d="${path}" stroke="${green}" stroke-width="3" fill="none" marker-end="url(#end)"/>` +
-  label(x, y, text, 19, 600, green, anchor)
+  `<path d="${path}" stroke="${accent}" stroke-width="3" fill="none" marker-end="url(#end)"/>` +
+  label(x, y, text, 19, 600, accent, anchor)
 
 function save(file: string, width: number, height: number, title: string, body: string[]) {
   writeFileSync('docs/images/' + file + '.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" font-family="Arial, sans-serif">
 <title>${title}</title>
-<defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${green}"/></marker></defs>
-<rect width="100%" height="100%" rx="16" fill="#f6f8f6"/>
+<defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${accent}"/></marker></defs>
+<rect width="100%" height="100%" rx="16" fill="#FFF6ED"/>
+${bird}
 ${body.join('\n')}
 </svg>\n`)
 }
 
 save('overview', 1080, 380, 'A public site and its optional API', [
-  label(32, 53, 'One URL for your site and API', 32, 700),
+  label(89, 53, 'One URL for your site and API', 32, 700),
   block(32, 98, 'page', 'Browser', 'A visitor opens a link'),
   arrow('M297 151H402', 350, 134, 'HTTPS'),
   block(410, 98, 'cloud', 'CloudFront', 'Routes by path', true),
@@ -53,7 +57,7 @@ save('overview', 1080, 380, 'A public site and its optional API', [
 ])
 
 save('architecture', 1420, 710, 'Public, invitation and tailnet request paths', [
-  label(32, 56, 'Perchkit on AWS', 36, 700),
+  `<text x="89" y="52" fill="${ink}" font-family="system-ui, sans-serif" font-size="28" font-weight="800" letter-spacing="-0.04em">Perchkit on AWS</text>`,
   label(1385, 55, 'Request paths  ·  Shared gateway logic in Go', 22, 500, gray, 'end'),
   block(32, 104, 'page', 'Browser', 'Internet visitor'),
   arrow('M297 157H386', 342, 139, 'HTTPS'),

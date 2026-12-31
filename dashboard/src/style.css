@@ -77,13 +77,16 @@ header {
   height: 84px;
 }
 .brand {
-  font-size: 25px;
-  letter-spacing: -1.4px;
-  font-weight: 760;
-  color: #153a32;
+  font: 800 28px/1 system-ui, sans-serif;
+  letter-spacing: -0.04em;
+  color: #532941;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: calc(9em / 28);
+}
+.brand img {
+  width: calc(48em / 28);
+  height: auto;
 }
 .local,
 .badge,
