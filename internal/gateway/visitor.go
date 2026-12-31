@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
@@ -31,21 +32,35 @@ type visitorGrant struct {
 	DisplayName string `json:"displayName,omitempty"`
 }
 
-func (g *Gateway) visitor(a model.App, id *Identity, sh model.Share) visitorContext {
+func (g *Gateway) visitor(ctx context.Context, a model.App, id *Identity, sh model.Share) (visitorContext, error) {
 	v := visitorContext{Version: 1, Access: a.Access, Roles: []string{}}
 	if sh.ID != "" {
 		v.Grant = &visitorGrant{ShareID: sh.ID, Recipient: sh.Recipient, DisplayName: sh.DisplayName}
 	}
 	if id == nil || id.Node == "" || id.UserID == "" || len(g.SubjectKey) < 32 {
-		return v
+		return v, nil
 	}
 	mac := hmac.New(sha256.New, g.SubjectKey)
 	mac.Write([]byte("perchkit/visitor/v1\x00" + a.Slug + "\x00" + id.UserID))
 	v.Subject = &visitorSubject{Provider: "tailscale", ID: base64.RawURLEncoding.EncodeToString(mac.Sum(nil))}
-	if a.Access == "mixed" && (id.UserID == a.OwnerID || slices.Contains(g.Organizers[a.Slug], id.UserID)) {
+	if a.Access != "mixed" {
+		return v, nil
+	}
+	entries := g.Organizers[a.Slug]
+	organizer := id.UserID == a.OwnerID || slices.Contains(entries, id.UserID)
+	if !organizer && slices.Contains(entries, "creators") {
+		// Never reuse an earlier grant. Disabled or revoked creators lose access
+		// on the next viewer or API request, even with an invitation session.
+		enabled, err := g.Repo.IsCreator(ctx, id.UserID)
+		if err != nil {
+			return visitorContext{}, err
+		}
+		organizer = enabled
+	}
+	if organizer {
 		v.Roles = append(v.Roles, "organizer")
 	}
-	return v
+	return v, nil
 }
 
 // Only return what the browser needs to choose its UI. App backends must use

@@ -121,3 +121,29 @@ func TestSessionExpiryAndRevocation(t *testing.T) {
 		})
 	}
 }
+
+func TestCreatorGrant(t *testing.T) {
+	for _, tc := range []struct {
+		row              string
+		allowed, invalid bool
+	}{
+		{`{}`, false, false},
+		{`{"ID":{"S":"123"}}`, false, false},
+		{`{"ID":{"S":"123"},"CanCreate":{"BOOL":true}}`, true, false},
+		{`{"ID":{"S":"123"},"CanCreate":{"BOOL":false}}`, false, false},
+		{`{"ID":{"S":"123"},"CanCreate":{"BOOL":true},"Disabled":{"BOOL":true}}`, false, false},
+		{`{"ID":{"S":"999"},"CanCreate":{"BOOL":true}}`, false, true},
+	} {
+		s := testStore(func(op, body string) string {
+			if !strings.HasSuffix(op, ".GetItem") || !strings.Contains(body, `"ConsistentRead":true`) ||
+				!strings.Contains(body, "MANAGEMENT_USERS") || !strings.Contains(body, `"sk":{"S":"123"}`) || !strings.Contains(body, "ProjectionExpression") {
+				t.Fatal(body)
+			}
+			return `{"Item":` + tc.row + `}`
+		})
+		ok, err := s.IsCreator(t.Context(), "123")
+		if ok != tc.allowed || (err != nil) != tc.invalid {
+			t.Fatal(tc.row, ok, err)
+		}
+	}
+}

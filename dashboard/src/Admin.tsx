@@ -7,10 +7,13 @@ import './people.css'
 type Changed = (message: string) => void
 
 const actions: Record<Action, [string, string]> = {
-  grant: ['Grant creator access', 'This user will be able to create and publish new apps.'],
+  grant: [
+    'Grant creator access',
+    'This user can publish new apps and act as an organizer in any app configured to include all creators.',
+  ],
   'revoke-creator': [
     'Revoke creator access',
-    'This stops new app creation. The user can still manage apps they already own.',
+    'This stops new app creation and removes organizer access granted through the creator role. Existing ownership stays in place.',
   ],
   'disable-user': [
     'Disable user',
