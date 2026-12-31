@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Make a wish · Birthday picnic</title>
+    <link rel="stylesheet" href="./party.css">
+    <script type="module" src="./party.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p>Birthday picnic</p>
+        <h1>Make a <i>wish!</i></h1>
+        <svg viewBox="0 0 360 184" aria-hidden="true">
+          <defs>
+            <g id="candle">
+              <path d="M-5 0h10v48H-5Z" fill="#3566b6"/>
+              <path d="M-5 13 5 7M-5 27 5 21M-5 41 5 35" stroke="#fff" stroke-width="4"/>
+              <path d="M0-5Q-16-9 2-29Q16-9 0-5" fill="#fb672e"/>
+            </g>
+            <path id="spark" fill="currentColor" d="M0-21Q3-3 15 0Q3 3 0 21Q-3 3-15 0Q-3-3 0-21"/>
+          </defs>
+          <ellipse cx="180" cy="153" rx="140" ry="24" fill="#f67f5e"/>
+          <ellipse cx="180" cy="145" rx="140" ry="24" fill="#fff8f0"/>
+          <path d="M78 87v49c0 34 204 34 204 0V87" fill="#e59745"/>
+          <path d="M78 119c0 34 204 34 204 0" fill="none" stroke="#ffe1b4" stroke-width="8"/>
+          <path d="M77 88c0-43 206-43 206 0v18q-15 18-26-1c-12-9-15 33-37 11-15-20-21 23-50 3-10-11-32 16-48-7-9-16-24 17-45-7Z" fill="#fff8f0"/>
+          <use href="#candle" transform="translate(139 34)rotate(-6)"/>
+          <use href="#candle" transform="translate(180 42)"/>
+          <use href="#candle" transform="translate(221 36)rotate(7)"/>
+          <use href="#spark" transform="translate(51 60)" color="#2c5daf"/>
+          <use href="#spark" transform="translate(306 81)scale(.7)" color="#2c5daf"/>
+          <use href="#spark" transform="translate(276 27)scale(.8)" color="#ed644d"/>
+          <use href="#spark" transform="translate(92 32)scale(.6)" color="#ed644d"/>
+        </svg>
+        <p>Saturday, June 19 · 2 pm</p>
+      </header>
+      <section>
+        <h2>Meet us under the oaks</h2>
+        <p role="status">Checking your invitation…</p>
+        <div id="choices" hidden>
+          <button value="yes">Count me in</button>
+          <button value="no">Can’t make it</button>
+        </div>
+        <ul hidden></ul>
+        <button id="more" hidden>More replies</button>
+        <button id="retry" hidden>Check again</button>
+      </section>
+    </main>
+  </body>
+</html>

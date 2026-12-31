@@ -1,0 +1,16 @@
+body { display: grid; align-items: center; min-height: 100svh; margin: 0; background: #fff8f0; color: #232b62; font: 1.05rem/1.5 system-ui, sans-serif; }
+main { margin: 2rem auto; width: min(90%, 34rem); text-align: center; border: 2px solid; border-radius: 1.4rem; overflow: hidden; }
+header { background: #ffdc88; padding: 2rem 1rem; border-bottom: 2px solid; }
+header p { margin: 0; font-weight: 700; }
+header p:first-child { text-transform: uppercase; letter-spacing: .16em; font-size: .85rem; }
+h1 { margin: .18em 0; font: bold clamp(2.8rem, 12vw, 5rem)/1.1 Georgia, serif; letter-spacing: -.06em; }
+i { color: #af3432; }
+svg { width: min(100%, 20rem); }
+section { margin: 2rem auto; width: min(90%, 26rem); }
+h2 { font: bold 1.7rem/1.15 Georgia, serif; margin: 0; }
+ul { padding: 0; list-style: none; }
+li { display: flex; justify-content: space-between; gap: 1rem; border-top: 1px solid #dfced2; padding: .65rem 0; overflow-wrap: anywhere; text-align: left; }
+li b { white-space: nowrap; }
+button { font: inherit; font-weight: 600; background: #232b62; color: white; border-radius: 2rem; padding: .65em 1em; border: 2px solid #232b62; margin: .2rem; cursor: pointer; }
+button[value=no] { background: transparent; color: inherit; }
+button:hover { background: #ffdc88; color: #232b62; }
