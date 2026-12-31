@@ -9,6 +9,7 @@ import (
 	"errors"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -41,13 +42,38 @@ func run(ctx context.Context) error {
 	g := gateway.New(cfg, table, bucket)
 	g.Owners = strings.FieldsFunc(os.Getenv("PERCHKIT_OWNERS"), func(r rune) bool { return r == ',' || r == ' ' })
 	g.DisableAnalytics = os.Getenv("PERCHKIT_ANALYTICS") == "off"
-	srv := &tsnet.Server{Hostname: "perchkit-gateway", Dir: os.Getenv("TS_STATE_DIR")}
+	hostname := os.Getenv("PERCHKIT_NODE")
+	if hostname == "" {
+		hostname = "perchkit-gateway"
+	}
+	mixed := os.Getenv("PERCHKIT_FUNNEL") == "on"
+	if mixed {
+		if err := configureMixed(g); err != nil {
+			return err
+		}
+	}
+	srv := &tsnet.Server{Hostname: hostname, Dir: os.Getenv("TS_STATE_DIR")}
 	defer srv.Close()
 	lc, err := srv.LocalClient()
 	if err != nil {
 		return err
 	}
 	done := make(chan error, 1)
+	serve := func(ln net.Listener, host string, handler http.Handler, management bool) {
+		hs := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 45 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 64 << 10}
+		if management {
+			hs.ReadTimeout = 5 * time.Minute
+			hs.WriteTimeout = 15 * time.Minute
+		}
+		log.Printf("Serving https://%s/", host)
+		go func() {
+			err := hs.Serve(ln)
+			select {
+			case done <- err:
+			case <-ctx.Done():
+			}
+		}()
+	}
 	for _, mapping := range strings.Split(services, ",") {
 		service, mount, dedicated := strings.Cut(strings.TrimSpace(mapping), "=")
 		if service == "" || dedicated && mount == "" {
@@ -60,34 +86,45 @@ func run(ctx context.Context) error {
 			return err
 		}
 		defer ln.Close()
-		handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if !strings.EqualFold(strings.TrimSuffix(r.Host, ":443"), ln.FQDN) {
-				http.NotFound(w, r)
-				return
-			}
-			who, err := lc.WhoIs(r.Context(), r.RemoteAddr)
-			if err != nil || who.Node == nil || who.Node.StableID == "" {
-				http.NotFound(w, r)
-				return
-			}
-			id := gateway.Identity{Node: string(who.Node.StableID), Name: strings.TrimSuffix(who.Node.Name, "."), Service: service, Mount: mount}
-			if who.Node.Hostinfo.Valid() {
-				id.OS = who.Node.Hostinfo.OS()
-			}
-			if !who.Node.IsTagged() && who.UserProfile != nil {
-				id.Login = who.UserProfile.LoginName
-			}
-			respond(w, r, g, &id)
-		})
-		hs := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 45 * time.Second, IdleTimeout: 60 * time.Second}
-		log.Printf("Serving https://%s/", ln.FQDN)
-		go func() {
-			err := hs.Serve(ln)
-			select {
-			case done <- err:
-			case <-ctx.Done():
-			}
-		}()
+		serve(ln, ln.FQDN, appHandler(g, ln.FQDN, lc.WhoIs, service, mount, false), false)
+	}
+	if path := os.Getenv("PERCHKIT_MANAGEMENT_PROFILE"); path != "" {
+		// 9443 is tailnet-only, on its own origin. Never bind the private API to Funnel.
+		ln, err := srv.ListenTLS("tcp", ":9443")
+		if err != nil {
+			return err
+		}
+		defer ln.Close()
+		name, err := nodeName(srv)
+		if err != nil {
+			return err
+		}
+		host := name + ":9443"
+		h, err := management(ctx, host, path, lc.WhoIs)
+		if err != nil {
+			return err
+		}
+		serve(ln, host, h, true)
+	}
+	if mixed {
+		// tsnet keys direct and relayed connections separately. Only the direct
+		// listener can call WhoIs, regardless of any forwarded headers.
+		direct, err := srv.ListenTLS("tcp", ":443")
+		if err != nil {
+			return err
+		}
+		defer direct.Close()
+		name, err := nodeName(srv)
+		if err != nil {
+			return err
+		}
+		funnel, err := srv.ListenFunnel("tcp", ":443", tsnet.FunnelOnly())
+		if err != nil {
+			return err
+		}
+		defer funnel.Close()
+		serve(direct, name, appHandler(g, name, lc.WhoIs, "", "", true), false)
+		serve(funnel, name, appHandler(g, name, nil, "", "", true), false)
 	}
 	select {
 	case <-ctx.Done():
@@ -98,6 +135,9 @@ func run(ctx context.Context) error {
 }
 
 func respond(w http.ResponseWriter, r *http.Request, g *gateway.Gateway, id *gateway.Identity) {
+	dispatch(w, r, g.Serve, id)
+}
+func dispatch(w http.ResponseWriter, r *http.Request, handle func(context.Context, gateway.Request, *gateway.Identity) gateway.Response, id *gateway.Identity) {
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 4<<20))
 	if err != nil {
 		w.WriteHeader(413)
@@ -118,7 +158,7 @@ func respond(w http.ResponseWriter, r *http.Request, g *gateway.Gateway, id *gat
 	} else {
 		in.Body = string(body)
 	}
-	out := g.Serve(r.Context(), in, id)
+	out := handle(r.Context(), in, id)
 	data := []byte(out.Body)
 	if out.IsBase64Encoded {
 		data, err = base64.StdEncoding.DecodeString(out.Body)
