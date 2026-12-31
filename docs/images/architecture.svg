@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1420 710" width="1420" height="710" font-family="Arial, sans-serif">
+<title>Public, invitation and tailnet request paths</title>
+<defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#006d57"/></marker></defs>
+<rect width="100%" height="100%" rx="16" fill="#f6f8f6"/>
+<text x="32" y="56" text-anchor="start" fill="#153a32" font-size="36" font-weight="700">Perchkit on AWS</text>
+<text x="1385" y="55" text-anchor="end" fill="#475952" font-size="22" font-weight="500">Request paths  ·  Shared gateway logic in Go</text>
+<g transform="translate(32 104)">
+  <rect width="265" height="106" rx="13" stroke-width="2" stroke="#b9cec4" fill="white"/>
+  <g transform="translate(16 34)" fill="none" stroke="#006d57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="32" height="26" rx="3"/><path d="M2 11H34M7 7.5h1m4 0h1M9 18h17M9 23h10"/></g>
+  <text x="66" y="44" text-anchor="start" fill="#153a32" font-size="25" font-weight="700">Browser</text>
+  <text x="66" y="76" text-anchor="start" fill="#475952" font-size="19" font-weight="400">Internet visitor</text>
+</g>
+<path d="M297 157H386" stroke="#006d57" stroke-width="3" fill="none" marker-end="url(#end)"/><text x="342" y="139" text-anchor="middle" fill="#006d57" font-size="19" font-weight="600">HTTPS</text>
+<g transform="translate(394 104)">
+  <rect width="265" height="106" rx="13" stroke-width="2" stroke="#73aa96" fill="#e4f3eb"/>
+  <g transform="translate(16 34)" fill="none" stroke="#006d57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 28a8 8 0 1 1 0-16 10 10 0 0 1 19 3 7 7 0 0 1-2 13z"/><path d="M13 20h10m-4-4 4 4-4 4"/></g>
+  <text x="66" y="44" text-anchor="start" fill="#153a32" font-size="25" font-weight="700">CloudFront</text>
+  <text x="66" y="76" text-anchor="start" fill="#475952" font-size="19" font-weight="400">Shared address</text>
+</g>
+<path d="M659 157H750" stroke="#006d57" stroke-width="3" fill="none" marker-end="url(#end)"/><text x="705" y="139" text-anchor="middle" fill="#006d57" font-size="19" font-weight="600">Files</text>
+<g transform="translate(758 104)">
+  <rect width="265" height="106" rx="13" stroke-width="2" stroke="#b9cec4" fill="white"/>
+  <g transform="translate(16 34)" fill="none" stroke="#006d57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="18" cy="8" rx="14" ry="5"/><path d="M4 8l4 20q10 7 20 0l4-20M7 20q11 6 22 0"/></g>
+  <text x="66" y="44" text-anchor="start" fill="#153a32" font-size="25" font-weight="700">S3</text>
+  <text x="66" y="76" text-anchor="start" fill="#475952" font-size="19" font-weight="400">Public copies</text>
+</g>
+<text x="1121" y="147" text-anchor="start" fill="#153a32" font-size="24" font-weight="700">Public files</text>
+<text x="1121" y="181" text-anchor="start" fill="#475952" font-size="20" font-weight="400">No Lambda invocation</text>
+<path d="M526 210V314" stroke="#006d57" stroke-width="3" fill="none" marker-end="url(#end)"/><text x="546" y="272" text-anchor="start" fill="#006d57" font-size="19" font-weight="600">APIs and invite links</text>
+<g transform="translate(394 322)">
+  <rect width="265" height="106" rx="13" stroke-width="2" stroke="#b9cec4" fill="white"/>
+  <g transform="translate(16 34)" fill="none" stroke="#006d57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 28a8 8 0 1 1 0-16 10 10 0 0 1 19 3 7 7 0 0 1-2 13z"/><path d="M13 20h10m-4-4 4 4-4 4"/></g>
+  <text x="66" y="44" text-anchor="start" fill="#153a32" font-size="25" font-weight="700">API Gateway</text>
+  <text x="66" y="76" text-anchor="start" fill="#475952" font-size="19" font-weight="400">HTTP API</text>
+</g>
+<path d="M659 375H750" stroke="#006d57" stroke-width="3" fill="none" marker-end="url(#end)"/><text x="705" y="357" text-anchor="middle" fill="#006d57" font-size="19" font-weight="600">Lambda</text>
+<g transform="translate(758 322)">
+  <rect width="265" height="106" rx="13" stroke-width="2" stroke="#73aa96" fill="#e4f3eb"/>
+  <g transform="translate(16 34)" fill="none" stroke="#006d57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 18 3l15 7v16l-15 7L3 26zM3 10l15 7 15-7m-15 7v16M11 6l15 7"/></g>
+  <text x="66" y="44" text-anchor="start" fill="#153a32" font-size="25" font-weight="700">Go gateway</text>
+  <text x="66" y="76" text-anchor="start" fill="#475952" font-size="19" font-weight="400">Check access</text>
+</g>
+<path d="M1023 375H1113" stroke="#006d57" stroke-width="3" fill="none" marker-end="url(#end)"/><text x="1068" y="357" text-anchor="middle" fill="#006d57" font-size="19" font-weight="600">Read</text>
+<g transform="translate(1121 322)">
+  <rect width="265" height="106" rx="13" stroke-width="2" stroke="#b9cec4" fill="white"/>
+  <g transform="translate(16 34)" fill="none" stroke="#006d57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="18" cy="8" rx="14" ry="5"/><path d="M4 8l4 20q10 7 20 0l4-20M7 20q11 6 22 0"/></g>
+  <text x="66" y="44" text-anchor="start" fill="#153a32" font-size="25" font-weight="700">S3</text>
+  <text x="66" y="76" text-anchor="start" fill="#475952" font-size="19" font-weight="400">Release files</text>
+</g>
+<g transform="translate(32 540)">
+  <rect width="265" height="106" rx="13" stroke-width="2" stroke="#b9cec4" fill="white"/>
+  <g transform="translate(16 34)" fill="none" stroke="#006d57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="32" height="26" rx="3"/><path d="M2 11H34M7 7.5h1m4 0h1M9 18h17M9 23h10"/></g>
+  <text x="66" y="44" text-anchor="start" fill="#153a32" font-size="25" font-weight="700">Private visitor</text>
+  <text x="66" y="76" text-anchor="start" fill="#475952" font-size="19" font-weight="400">Tailscale device</text>
+</g>
+<path d="M297 593H386" stroke="#006d57" stroke-width="3" fill="none" marker-end="url(#end)"/><text x="342" y="575" text-anchor="middle" fill="#006d57" font-size="19" font-weight="600">HTTPS</text>
+<g transform="translate(394 540)">
+  <rect width="265" height="106" rx="13" stroke-width="2" stroke="#73aa96" fill="#e4f3eb"/>
+  <g transform="translate(16 34)" fill="none" stroke="#006d57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 18 3l15 7v16l-15 7L3 26zM3 10l15 7 15-7m-15 7v16M11 6l15 7"/></g>
+  <text x="66" y="44" text-anchor="start" fill="#153a32" font-size="25" font-weight="700">Private host</text>
+  <text x="66" y="76" text-anchor="start" fill="#475952" font-size="19" font-weight="400">Tailscale WhoIs</text>
+</g>
+<path d="M526 540V484H801V436" stroke="#006d57" stroke-width="3" fill="none" marker-end="url(#end)"/><text x="642" y="467" text-anchor="middle" fill="#006d57" font-size="19" font-weight="600">Local Go handler</text>
+<path d="M890 428V532" stroke="#006d57" stroke-width="3" fill="none" marker-end="url(#end)"/><text x="908" y="495" text-anchor="start" fill="#006d57" font-size="19" font-weight="600">Lookup</text>
+<g transform="translate(758 540)">
+  <rect width="265" height="106" rx="13" stroke-width="2" stroke="#b9cec4" fill="white"/>
+  <g transform="translate(16 34)" fill="none" stroke="#006d57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="18" cy="8" rx="14" ry="5"/><path d="M4 8v19c0 7 28 7 28 0V8M4 17c0 7 28 7 28 0"/></g>
+  <text x="66" y="44" text-anchor="start" fill="#153a32" font-size="25" font-weight="700">DynamoDB</text>
+  <text x="66" y="76" text-anchor="start" fill="#475952" font-size="19" font-weight="400">Apps, grants, events</text>
+</g>
+<path d="M979 428V458H1253V532" stroke="#006d57" stroke-width="3" fill="none" marker-end="url(#end)"/><text x="1134" y="488" text-anchor="middle" fill="#006d57" font-size="19" font-weight="600">Invoke for APIs</text>
+<g transform="translate(1121 540)">
+  <rect width="265" height="106" rx="13" stroke-width="2" stroke="#73aa96" fill="#e4f3eb"/>
+  <g transform="translate(16 34)" fill="none" stroke="#006d57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="3" d="M8 5h7l11 25h6M4 30l10-17"/></g>
+  <text x="66" y="44" text-anchor="start" fill="#153a32" font-size="25" font-weight="700">App Lambda</text>
+  <text x="66" y="76" text-anchor="start" fill="#475952" font-size="19" font-weight="400">Optional handler</text>
+</g>
+</svg>
