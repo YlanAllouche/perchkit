@@ -81,3 +81,43 @@ save('architecture', 1420, 710, 'Public, invitation and tailnet request paths', 
   arrow('M979 428V458H1253V532', 1134, 488, 'Invoke for APIs'),
   block(1121, 540, 'lambda', 'App Lambda', 'Optional handler', true),
 ])
+
+// Each row traces one input through the build or deployment step to its destination.
+type Cell = [title: string, detail: string]
+function trace(y: number, source: Cell, step: Cell, destination: Cell) {
+  const cells = [source, step, destination].map(([title, detail], i) => {
+    const x = 32 + i * 353
+    return `<rect x="${x}" y="${y}" width="310" height="84" rx="12" fill="${i === 2 ? '#E0F0E9' : 'white'}"/>` +
+      label(x + 16, y + 34, title, 23, 700, i === 2 ? '#235F59' : ink) +
+      label(x + 16, y + 64, detail, 19, 400, gray)
+  })
+  return cells.join('') + [350, 703].map(x =>
+    `<path d="M${x} ${y + 42}h26" stroke="${accent}" stroke-width="3" marker-end="url(#end)"/>`
+  ).join('')
+}
+
+save('source-to-runtime', 1080, 1024, 'From source files to running code', [
+  label(89, 53, 'From source files to running code', 32, 700),
+  label(48, 105, 'Source', 22, 700, accent),
+  label(401, 105, 'Build or deploy', 22, 700, accent),
+  label(754, 105, 'Destination', 22, 700, '#235F59'),
+  trace(125, ['Terraform · HCL', 'infra/terraform/*.tf'],
+    ['terraform apply', 'Provision infrastructure'], ['AWS resources', 'Shared by your apps']),
+  trace(219, ['Edge JavaScript', 'routing.js and navigation.js'],
+    ['Terraform publishes', 'CloudFront Functions'], ['CloudFront edge', 'Routing and optional logs']),
+  trace(313, ['Dashboard · React', 'TypeScript, TSX and CSS'],
+    ['Vite builds web assets', 'Go embeds them in the CLI'], ['Operator’s browser', 'Local dashboard']),
+  trace(407, ['CLI · Go', 'cmd/perchkit'],
+    ['Compile with Go', 'Include the dashboard'], ['Operator’s machine', 'perchkit binary']),
+  trace(501, ['Internet gateway · Go', 'cmd/gateway'],
+    ['Go targets Linux ARM64', 'Zip the bootstrap binary'], ['Gateway Lambda', 'Internet APIs and invites']),
+  trace(595, ['Private gateway · Go', 'cmd/tailnet'],
+    ['Compile for the host', 'perchkit-tailnet binary'], ['Online Tailscale host', 'Private files and API calls']),
+  trace(689, ['App frontend', 'HTML, CSS and JavaScript'],
+    ['CLI uploads files', 'From your build output'], ['Visitor’s browser', 'Page and client scripts']),
+  trace(783, ['App API · optional', 'api/index.ts or JavaScript'],
+    ['esbuild bundles the API', 'CLI zips the resulting index.js'], ['App Lambda', 'Node.js runs the handler']),
+  label(32, 919, 'Two different uses of TypeScript', 24, 700),
+  label(32, 955, 'Dashboard code becomes browser JavaScript when you build the CLI.', 21, 400, gray),
+  label(32, 986, 'An app’s API becomes server-side JavaScript when you deploy the app.', 21, 400, gray),
+])
