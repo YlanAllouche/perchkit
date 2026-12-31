@@ -143,11 +143,33 @@ export async function handler(event) {
 
 | Helper | What it does |
 | --- | --- |
-| `identity(event)` | Checks the gateway authorizer context against the app and returns `null` for missing or unsupported identity context. A valid visitor can have an app-scoped `userId`, `shareId`, `recipient`, `displayName` and `organizer` flag. |
+| `identity(event)` | Checks the gateway authorizer context against the app and returns `null` for missing or unsupported identity context. A valid visitor can have an app-scoped `userId`, `shareId`, `recipient`, `displayName` and separate `owner`, `creator` and `organizer` flags. |
 | `records('posts')` | Stores JSON values up to 64 KiB each in this app’s DynamoDB partition, without automatic expiry. Use `get(id)`, `put(id, value)` and `list({ limit, after })`. Pass a page’s `next` as `after`. |
 | `form('attendance')` | Stores one response per invitation by default. Use `{ by: 'account' }` for one per verified account or `{ editable: true }` to permit replacement. Check the required identity and validate fields before `submit(visitor, fields)`. Authorize reads and reports separately. |
 
 For a first write, `put(id, value, { createOnly: true })` returns false if the record already exists. For edits, pass the unmodified result of `get(id)` as `{ ifUnchanged: previous }`. A false result means the stored value no longer matches. Ask the editor to review the latest version.
+
+### Authorize actions in your backend
+
+Use `identity(event)` on each request. For example, this function lets the app owner and creators read replies, and reserves deletion for the owner. Call it in the handler before accessing records.
+
+```js
+function may(event, action) {
+  const visitor = identity(event)
+  if (!visitor) return false
+  if (action === 'readReplies') return visitor.owner || visitor.creator
+  if (action === 'deleteReply') return visitor.owner
+  return false
+}
+```
+
+- `owner` means the verified Tailscale account owns **this app**. A deployment without an assigned owner has no matching account.
+- `creator` means the account has an explicit, enabled creator grant on this installation. A grant can change between requests. Choosing `creator` includes future creators too. Admin status alone sets neither flag.
+- `organizer` retains the mixed app's existing organizer policy, including the owner and any additional accounts or creator group configured for that app.
+
+The first two flags are available to mixed and private API handlers with a configured subject key. A personal Tailscale connection must pass the app’s access checks first. Public and invitation-only routes, anonymous visitors and tagged devices receive neither privilege. A guest link can accompany a direct account on a mixed app without changing its permissions.
+
+The browser viewer endpoint only exposes the organizer hint. Return the actions a visitor may take if your UI needs them, and check again on the server. To use these flags in an existing starter, copy the current `sdk/server.mjs` into the project and redeploy its API.
 
 Run the SDK tests with an in-memory DynamoDB adapter and no AWS resources.
 

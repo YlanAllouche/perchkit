@@ -48,7 +48,7 @@ Private apps can share `/SLUG/` or use `--host NODE` at `/` on a preconfigured p
 
 With `mixedUrl`, public, link and mixed apps use the default Funnel hostname at `/SLUG/`. An admin can select an additional configured Funnel node with `--host NODE`. It still uses `/SLUG/` and shares browser privileges with every other app there. Confirm the returned address. Without it, public and link apps use CloudFront. Use the returned URL. Public and mixed files are public. Link access requires a valid invitation session for files and API calls.
 
-Use `viewer()` from `sdk/client.mjs` for mixed UI hints. Authorize API actions in Lambda using `identity(event)` from `sdk/server.mjs`. A link identifies a grant, and a direct Tailscale connection may identify an account. Visitor and organizer roles confer no management permissions.
+Use `viewer()` from `sdk/client.mjs` for mixed UI hints. Authorize API actions in Lambda using `identity(event)` from `sdk/server.mjs`. A link identifies a grant, and a direct Tailscale connection may identify an account. Visitor and organizer roles confer no management permissions. In mixed and private backends with a subject key, check `visitor.owner` for the assigned app owner or `visitor.creator` for an enabled creator grant. A creator check covers all current and future creators. Use `visitor.organizer` for the existing mixed organizer policy. Keep checks server-side and return only the UI permissions needed. For existing projects, check the bundled SDK supports the flags before using them.
 
 ## RSVP with a private guest list
 

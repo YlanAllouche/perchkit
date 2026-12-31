@@ -14,6 +14,7 @@ import (
 func mixedSample() (*Gateway, *fixture) {
 	g, f := sample("mixed")
 	g.FunnelHost = "example.com"
+	f.creatorCheck = func(string) (bool, error) { return false, nil }
 	f.app.Funnel = true
 	g.SubjectKey = []byte(strings.Repeat("k", 32))
 	g.Organizers = map[string][]string{"party": {"42"}}
@@ -116,7 +117,7 @@ func TestMixedIdentity(t *testing.T) {
 	if next := invoke(user); next.Subject.ID != me.Subject.ID || len(next.Roles) > 0 {
 		t.Fatal("role persisted after removal or identity changed with device")
 	}
-	if another, err := g.visitor(t.Context(), model.App{Slug: "other", Access: "mixed"}, user, model.Share{}); err != nil || another.Subject.ID == me.Subject.ID {
+	if another, err := g.visitor(t.Context(), model.App{Slug: "other", Access: "mixed"}, user, model.Share{}, appBackend); err != nil || another.Subject.ID == me.Subject.ID {
 		t.Fatal("shared subject across apps")
 	}
 	for _, id := range []*Identity{nil, {Node: "tagged"}} {
@@ -268,5 +269,61 @@ func TestCreatorOrganizers(t *testing.T) {
 	}
 	if res := g.ServeMixed(t.Context(), request("GET", "/party/"), user); res.StatusCode != 200 {
 		t.Fatal("static file needed creator lookup")
+	}
+}
+
+func TestBackendPermissions(t *testing.T) {
+	for _, tt := range []struct {
+		name, access, user        string
+		owner, creator, organizer bool
+	}{
+		{"owner", "mixed", "99", true, false, true},
+		{"creator", "mixed", "123", false, true, false},
+		{"creator who owns the app", "mixed", "77", true, true, true},
+		{"named organizer", "mixed", "42", false, false, true},
+		{"ordinary account", "mixed", "88", false, false, false},
+		{"tagged device", "mixed", "", false, false, false},
+		{"private owner", "tailnet", "99", true, false, false},
+		{"private creator", "tailnet", "123", false, true, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			g, f := mixedSample()
+			if tt.user == "77" {
+				f.app.OwnerID = "77"
+			}
+			f.app.Access = tt.access
+			f.app.Funnel = tt.access == "mixed"
+			calls := 0
+			f.creatorCheck = func(id string) (bool, error) {
+				calls++
+				if id == "" || id != tt.user {
+					t.Fatal("unverified lookup")
+				}
+				return id == "123" || id == "77", nil
+			}
+			peer := &Identity{Node: "device", UserID: tt.user}
+			req := request("GET", "/party/api/report")
+			req.Headers["x-perchkit-owner"] = "true"
+			req.QueryStringParameters = map[string]string{"creator": "true"}
+			serve := g.Serve
+			if f.app.Funnel {
+				serve = g.ServeMixed
+				req.Cookies = []string{cookieName("party") + "=session-value"}
+				view := serve(t.Context(), request("GET", "/party/_perchkit/viewer"), peer)
+				if view.StatusCode != 200 || strings.Contains(view.Body, "owner") || strings.Contains(view.Body, "creator") || calls != 0 {
+					t.Fatal(view)
+				}
+			}
+			if res := serve(t.Context(), req, peer); res.StatusCode != 201 {
+				t.Fatal(res)
+			}
+			v := f.invoked.RequestContext.Authorizer.Lambda["visitor"].(visitorContext)
+			if v.Owner != tt.owner || v.Creator != tt.creator || (len(v.Roles) > 0) != tt.organizer || (v.Grant != nil) != f.app.Funnel {
+				t.Fatalf("wrong permissions %+v", v)
+			}
+			if (tt.user != "" && calls != 1) || (tt.user == "" && calls != 0) {
+				t.Fatal("creator reads", calls)
+			}
+		})
 	}
 }

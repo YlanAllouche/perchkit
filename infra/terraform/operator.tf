@@ -25,5 +25,20 @@ output "operator_policy" {
 }
 output "private_gateway_policy" {
   description = "Permissions for a dedicated private host. The public origin secret remains in the Lambda environment."
-  value       = aws_iam_role_policy.gateway.policy
+  value = jsonencode({
+    Version = "2012-10-17"
+    Statement = concat(jsondecode(aws_iam_role_policy.gateway.policy).Statement, [{
+      Effect   = "Allow"
+      Action   = "dynamodb:GetItem"
+      Resource = aws_dynamodb_table.db.arn
+      Condition = {
+        "ForAllValues:StringEquals" = {
+          "dynamodb:LeadingKeys" = ["MANAGEMENT_USERS"]
+          "dynamodb:Attributes"  = ["pk", "sk", "ID", "CanCreate", "Disabled"]
+        }
+        "Null"                 = { "dynamodb:LeadingKeys" = "false", "dynamodb:Attributes" = "false" }
+        "StringEqualsIfExists" = { "dynamodb:Select" = "SPECIFIC_ATTRIBUTES" }
+      }
+    }])
+  })
 }

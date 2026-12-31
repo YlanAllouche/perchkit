@@ -41,7 +41,7 @@ func TestFunnelAudiences(t *testing.T) {
 				}
 				auth := f.invoked.RequestContext.Authorizer.Lambda
 				v := auth["visitor"].(visitorContext)
-				if v.Subject != nil || len(v.Roles) != 0 || auth["actor"] != "" || (v.Grant != nil) != (mode == "link") {
+				if v.Subject != nil || v.Owner || v.Creator || len(v.Roles) != 0 || auth["actor"] != "" || (v.Grant != nil) != (mode == "link") {
 					t.Fatal("wrong visitor", v)
 				}
 				for _, e := range f.recorded {

@@ -214,3 +214,20 @@ test('sample can be edited once, and published entries can be updated by id', as
   assert.equal(articles.find(a => a.id === draft.id).body, '**In bloom**')
   assert.equal(articles.find(a => a.id === sample.id).body, '**edited**')
 })
+
+test('backend can authorize the app owner, a creator and an organizer independently', () => {
+  const { subject } = organizer
+  const flags = visitor => {
+    const event = request('report', visitor, { owner: true, creator: true })
+    event.headers['x-perchkit-owner'] = 'true'
+    const v = identity(event)
+    return [v.owner, v.creator, v.organizer]
+  }
+  assert.deepEqual(flags({ subject, owner: true }), [true, false, false])
+  assert.deepEqual(flags({ subject, creator: true }), [false, true, false])
+  assert.deepEqual(flags(organizer), [false, false, true])
+  assert.deepEqual(flags({ ...organizer, ...guest, owner: true, creator: true }), [true, true, true])
+  assert.deepEqual(flags({ ...guest, owner: true, creator: true }), [false, false, false])
+  assert.deepEqual(flags({ subject, owner: 'true', creator: 1 }), [false, false, false])
+  assert.deepEqual(flags({ subject: { provider: 'other', id: 'user' }, owner: true, creator: true }), [false, false, false])
+})

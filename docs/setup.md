@@ -65,7 +65,7 @@ export BUCKET_NAME="$(jq -r .bucket profile.json)"
 ./bin/perchkit-tailnet
 ```
 
-Supply a single-use tagged `TS_AUTHKEY` from a secret store for enrollment and remove it after login. Use the gateway policy for serving apps. Add `tailnetUrl` to the deployment profile, for example `https://private.example.ts.net`. Use a stable node ID for a tagged owner. Set `PERCHKIT_SUBJECT_KEY_FILE` as described below to send app-scoped account IDs to private APIs. Names may appear in certificate transparency logs.
+Supply a single-use tagged `TS_AUTHKEY` from a secret store for enrollment and remove it after login. Use the gateway policy for serving apps. Add `tailnetUrl` to the deployment profile, for example `https://private.example.ts.net`. Use a stable node ID for a tagged owner. Set `PERCHKIT_SUBJECT_KEY_FILE` as described below to send app-scoped account IDs and [backend permissions](examples.md#authorize-actions-in-your-backend) to private APIs. For both private and Funnel nodes, apply the updated `private_gateway_policy` before deploying the gateway. It includes a projected `GetItem` for creator grants. The public gateway Lambda and app roles do not need that permission. Names may appear in certificate transparency logs.
 
 For a dedicated private origin, run a separate private node with `PERCHKIT_NODE=finance` and `PERCHKIT_MOUNT=ledger`, then deploy `ledger` with `--host finance`. Without a mount, private apps share the node by path. Keep the management profile and Funnel disabled on both types of private app node. Check that the node received its intended DNS name. A suffixed name causes startup to fail.
 
@@ -108,7 +108,7 @@ Restart the gateway. With `mixedUrl` configured, public, invitation-only and mix
 
 To give every enabled account with a creator grant the organizer role in one app, add `"creators"` to that app’s `PERCHKIT_ORGANIZERS` list on its Funnel node. Preserve existing entries when editing the map. For example, use `{"dinner":["creators"],"blog":["12345"]}` and restart that node. Use only numeric IDs when the organizer list should stay fixed.
 
-This includes future creators. They must connect directly from a personal Tailscale device. The gateway checks the current creator grant on viewer and API requests. It needs DynamoDB `GetItem` access to the `MANAGEMENT_USERS` partition on this node. App Lambdas still receive only the resulting organizer role. The owner and explicitly named organizers retain their independent access. A creator grant alone gives no management rights over someone else’s app.
+This includes future creators. They must connect directly from a personal Tailscale device. The gateway checks the current creator grant on viewer and API requests. It needs DynamoDB `GetItem` access to the `MANAGEMENT_USERS` partition on this node. App Lambdas receive independent owner and creator flags as well as the organizer role. The owner and explicitly named organizers retain their independent access. A creator grant alone gives no management rights over someone else’s app.
 
 ### Add a second Funnel hostname
 
