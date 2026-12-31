@@ -26,14 +26,15 @@ type visitorSubject struct {
 }
 
 type visitorGrant struct {
-	ShareID   string `json:"shareId"`
-	Recipient string `json:"recipient"`
+	ShareID     string `json:"shareId"`
+	Recipient   string `json:"recipient"`
+	DisplayName string `json:"displayName,omitempty"`
 }
 
 func (g *Gateway) visitor(a model.App, id *Identity, sh model.Share) visitorContext {
 	v := visitorContext{Version: 1, Access: a.Access, Roles: []string{}}
 	if sh.ID != "" {
-		v.Grant = &visitorGrant{ShareID: sh.ID, Recipient: sh.Recipient}
+		v.Grant = &visitorGrant{ShareID: sh.ID, Recipient: sh.Recipient, DisplayName: sh.DisplayName}
 	}
 	if id == nil || id.Node == "" || id.UserID == "" || len(g.SubjectKey) < 32 {
 		return v

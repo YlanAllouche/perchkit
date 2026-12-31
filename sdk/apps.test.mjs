@@ -121,6 +121,19 @@ test('guests have one answer per link, across devices and retries, with no answe
   })
 })
 
+test('only a granted display name is visible in the guest greeting', async () => {
+  const grant = { ...guest.grant, label: 'Private', displayName: 'Zoë' }
+  const db = memory()
+  const event = request('attendance', { grant })
+  const { slot, ...page } = JSON.parse((await attendance(event, db)).body)
+  assert.ok(slot)
+  assert.deepEqual(page, { view: 'guest', displayName: 'Zoë', answered: false })
+  assert.equal(identity(request('attendance', { grant: { displayName: 'Forged' } })).displayName, null)
+  delete grant.displayName
+  assert.equal(identity(event).displayName, null)
+  assert.equal(JSON.parse((await attendance(event, db)).body).displayName, undefined)
+})
+
 test('editable account forms and paged record collections stay independent', async () => {
   const db = memory()
   const votes = form('vote', { by: 'account', editable: true }, db)

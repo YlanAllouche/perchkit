@@ -83,7 +83,7 @@ func (g *Gateway) invoke(ctx context.Context, r Request, a model.App, rel string
 		actor = id.Login
 	}
 	v.RequestContext.Authorizer = &events.APIGatewayV2HTTPRequestContextAuthorizerDescription{Lambda: map[string]any{
-		"slug": a.Slug, "actor": actor, "shareId": sh.ID, "recipient": sh.Recipient,
+		"slug": a.Slug, "actor": actor, "shareId": sh.ID, "recipient": sh.Recipient, "displayName": sh.DisplayName,
 		"visitor": g.visitor(a, id, sh),
 	}}
 	result, err := g.Backend.Invoke(ctx, a.Function, v)

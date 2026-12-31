@@ -30,6 +30,7 @@ import (
 )
 
 type client struct {
+	admins map[string]bool
 	*store.Store
 	profile
 	cfg       aws.Config
@@ -58,7 +59,7 @@ func connect(ctx context.Context, p profile) (*client, error) {
 }
 
 func (c *client) record(ctx context.Context, a model.App, kind, shareID string) error {
-	err := c.Record(ctx, model.Event{Slug: a.Slug, Actor: c.actor, Version: a.Version, At: time.Now().Unix(), Kind: "audit." + kind, ShareID: shareID})
+	err := c.Record(ctx, model.Event{Slug: a.Slug, Actor: c.actor, Version: a.Version, ReleaseNumber: a.ReleaseNumber, At: time.Now().Unix(), Kind: "audit." + kind, ShareID: shareID})
 	if err != nil {
 		return fmt.Errorf("operation completed but audit recording failed: %w", err)
 	}
@@ -96,7 +97,7 @@ func (c *client) releases(ctx context.Context, slug string) ([]model.App, error)
 			out = append(out, a)
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].UpdatedAt > out[j].UpdatedAt })
+	numberReleases(out)
 	return out, nil
 }
 

@@ -17,8 +17,8 @@ import (
 // NewManagement serves /api/ on a dedicated, tailnet-only HTTPS origin.
 // The listener must check Host and identify the actual untagged peer via
 // WhoIs. Management must never be reachable via the public Funnel listener.
-func NewManagement(ctx context.Context, profilePath string, admins []string, identify func(*http.Request) (Principal, error)) (http.Handler, error) {
-	m := &management{admins: map[string]bool{}, identify: identify, upload: make(chan struct{}, 1)}
+func NewManagement(ctx context.Context, profilePath string, admins []string, identify func(*http.Request) (Principal, error), directory func(context.Context) ([]Principal, error)) (http.Handler, error) {
+	m := &management{admins: map[string]bool{}, identify: identify, directory: directory, upload: make(chan struct{}, 1)}
 	if len(admins) == 0 || identify == nil {
 		return nil, errors.New("management requires administrator user IDs and WhoIs")
 	}
@@ -43,10 +43,11 @@ func NewManagement(ctx context.Context, profilePath string, admins []string, ide
 }
 
 type management struct {
-	client   *client
-	identify func(*http.Request) (Principal, error)
-	admins   map[string]bool
-	upload   chan struct{}
+	client    *client
+	identify  func(*http.Request) (Principal, error)
+	directory func(context.Context) ([]Principal, error)
+	admins    map[string]bool
+	upload    chan struct{}
 }
 
 // Only errors explicitly classified as safe may be returned to callers.
@@ -56,7 +57,7 @@ func (e inputError) Error() string { return string(e) }
 
 func userMutation(cmd string) bool {
 	switch cmd {
-	case "grant", "revoke-creator", "disable-user", "enable-user":
+	case "add-user", "grant", "revoke-creator", "disable-user", "enable-user":
 		return true
 	}
 	return false
@@ -80,9 +81,9 @@ func managementPath(path string) (string, string, bool) {
 		return "", "", false
 	}
 	switch cmd {
-	case "users", "whoami", "list", "doctor", "costs":
+	case "users", "directory", "whoami", "list", "doctor", "costs":
 		return cmd, arg, !pair
-	case "grant", "revoke-creator", "disable-user", "enable-user":
+	case "add-user", "grant", "revoke-creator", "disable-user", "enable-user":
 		return cmd, arg, validUserID(arg)
 	case "audit", "activity", "stats":
 		return cmd, arg, !pair || deploy.ValidSlug(arg)
@@ -186,7 +187,7 @@ func (m *management) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(403, "management access disabled")
 		return
 	}
-	if (cmd == "users" || userMutation(cmd) || cmd == "transfer" || cmd == "remove" || cmd == "costs" || o["host"] != "") && !p.Admin {
+	if (cmd == "users" || cmd == "directory" || userMutation(cmd) || cmd == "transfer" || cmd == "remove" || cmd == "costs" || o["host"] != "") && !p.Admin {
 		fail(403, "administrator access required")
 		return
 	}
@@ -205,6 +206,7 @@ func (m *management) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	c := *m.client
 	c.actor = "tailscale:" + p.ID
 	c.principal = &p
+	c.admins = m.admins
 	if !p.Admin {
 		c.DefaultAccess = "me"
 	}
@@ -216,6 +218,20 @@ func (m *management) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		result = map[string]any{"ok": true, "caller": c.actor, "defaultAccess": c.DefaultAccess, "canCreate": p.CanCreate}
 	case cmd == "users":
 		result, err = m.users(ctx)
+	case cmd == "directory" || cmd == "add-user":
+		if m.directory == nil {
+			fail(503, "Tailscale directory unavailable")
+			return
+		}
+		var people []Principal
+		people, err = m.directory(ctx)
+		if err == nil {
+			if cmd == "directory" {
+				result = people
+			} else {
+				result, err = c.addUser(ctx, arg, people)
+			}
+		}
 	case userMutation(cmd):
 		result, err = c.updateUser(ctx, arg, cmd, o)
 	default:

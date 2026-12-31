@@ -130,7 +130,7 @@ func parse(args []string) (options, []string, error) {
 				return nil, nil, fmt.Errorf("--%s does not take a value", key)
 			}
 			value = "true"
-		case "output", "api", "name", "access", "version", "expires", "config-file", "id", "label", "recipient", "max-uses", "since", "limit", "host", "allow":
+		case "output", "api", "name", "access", "version", "expires", "config-file", "id", "label", "display-name", "recipient", "max-uses", "since", "limit", "host", "allow":
 			if !has {
 				if i+1 >= len(args) || strings.HasPrefix(args[i+1], "--") {
 					return nil, nil, fmt.Errorf("--%s needs a value", key)
@@ -180,7 +180,7 @@ func validateOptions(command string, opts options) error {
 		"deploy":   "name access host allow expires spa output api dry-run no-build",
 		"rollback": "version",
 		"expire":   "expires",
-		"share":    "recipient label expires max-uses",
+		"share":    "recipient label display-name expires max-uses",
 		"revoke":   "id",
 		"access":   "access allow expires host",
 		"logs":     "since",

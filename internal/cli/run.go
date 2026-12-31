@@ -25,6 +25,8 @@ const usage = `perchkit — publish small apps on AWS
 
   connect HOST                      Use a private Tailscale management gateway
   whoami                            Show verified account and permissions
+  directory                         List visible Tailscale accounts (admin)
+  add-user USER_ID                  Register a Tailscale member without grants (admin)
   users                             List known accounts (admin)
   grant USER_ID --trust-shared-origin   Allow a trusted publisher to create apps
   revoke-creator USER_ID            Stop new apps, keep ownership
@@ -37,11 +39,11 @@ const usage = `perchkit — publish small apps on AWS
         [--output dir] [--api file] [--expires 7d] [--dry-run] [--no-build]
         [--allow identity,identity] [--host service] [--spa]
   list | status slug | open slug | releases slug
-  rollback slug [--version version]  Restore a previous release, keeping current access
+  rollback slug [--version NUMBER|ID] Restore a previous release, keeping current access
   access slug --access mode          Change visibility; previously public copies may persist
   expire slug --expires 7d           Expire a protected app
   remove slug                        Retire routes and shares, retain release and app data
-  share slug [--label label] [--recipient ref] [--expires 7d] [--max-uses 1]
+  share slug [--label label] [--display-name name] [--recipient ref] [--expires 7d] [--max-uses 1]
   shares slug | revoke slug --id id
   activity [slug] | audit [slug] | stats [slug] [--since 7d] [--limit 200] [--denied]
   logs slug [--since 1h]             Read app Lambda logs
@@ -90,7 +92,7 @@ func Run(ctx context.Context, args []string, w io.Writer) error {
 		arg = b.Name
 	} else {
 		switch cmd {
-		case "init", "list", "doctor", "costs", "whoami", "users":
+		case "init", "list", "doctor", "costs", "whoami", "users", "directory":
 			if arg != "" {
 				return fmt.Errorf("%s takes no positional arguments", cmd)
 			}
@@ -103,7 +105,7 @@ func Run(ctx context.Context, args []string, w io.Writer) error {
 				return err
 			}
 			return connectRemote(ctx, file, arg, w, o)
-		case "grant", "revoke-creator", "disable-user", "enable-user":
+		case "add-user", "grant", "revoke-creator", "disable-user", "enable-user":
 			if !validUserID(arg) {
 				return errors.New("expected a Tailscale user ID")
 			}
@@ -136,7 +138,7 @@ func Run(ctx context.Context, args []string, w io.Writer) error {
 	if p.ManagementURL != "" {
 		return runRemote(ctx, p.ManagementURL, cmd, arg, b, o, w)
 	}
-	if cmd == "whoami" || cmd == "users" || userMutation(cmd) || cmd == "transfer" {
+	if cmd == "whoami" || cmd == "users" || cmd == "directory" || userMutation(cmd) || cmd == "transfer" {
 		return errors.New("this command requires a management profile (perchkit connect HOST)")
 	}
 	c, err := connect(ctx, p)
@@ -172,7 +174,17 @@ func (c *client) execute(ctx context.Context, cmd, slug string, b *deploy.Bundle
 		}
 		return map[string]any{"ok": true, "caller": c.actor, "region": c.Region, "url": c.URL, "defaultAccess": c.DefaultAccess}, nil
 	case "list":
-		return c.visibleApps(ctx)
+		apps, err := c.visibleApps(ctx)
+		if err != nil {
+			return nil, err
+		}
+		index := releaseIndex{}
+		for i, app := range apps {
+			if err := index.resolve(ctx, c, app.Slug, app.Version, &apps[i].ReleaseNumber); err != nil {
+				return nil, err
+			}
+		}
+		return apps, nil
 	case "releases":
 		if c.admin() {
 			return c.releases(ctx, slug)
@@ -224,7 +236,8 @@ func (c *client) execute(ctx context.Context, cmd, slug string, b *deploy.Bundle
 		}
 		return next, c.record(ctx, next, cmd, "")
 	case "status":
-		return a, nil
+		err := releaseIndex{}.resolve(ctx, c, a.Slug, a.Version, &a.ReleaseNumber)
+		return a, err
 	case "open":
 		return a, openApp(ctx, a)
 	case "share":
@@ -335,6 +348,28 @@ func (c *client) activity(ctx context.Context, slug, cmd string, o options) (any
 	sort.Slice(events, func(i, j int) bool { return events[i].At > events[j].At })
 	if len(events) > limit {
 		events = events[:limit]
+	}
+	if cmd != "stats" {
+		index := releaseIndex{}
+		labels := make(map[string]map[string]string)
+		for i, event := range events {
+			if event.ShareID != "" && cmd == "activity" {
+				if labels[event.Slug] == nil {
+					grants, err := c.Shares(ctx, event.Slug)
+					if err != nil {
+						return nil, err
+					}
+					labels[event.Slug] = make(map[string]string, len(grants))
+					for _, grant := range grants {
+						labels[event.Slug][grant.ID] = grant.Label
+					}
+				}
+				events[i].ShareLabel = labels[event.Slug][event.ShareID]
+			}
+			if err := index.resolve(ctx, c, event.Slug, event.Version, &events[i].ReleaseNumber); err != nil {
+				return nil, err
+			}
+		}
 	}
 	return summarize(events, cmd), nil
 }

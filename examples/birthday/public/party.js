@@ -23,6 +23,9 @@ async function check(attending) {
     }
     if (!response.ok) throw Error()
     const page = await response.json()
+    if (page.view === 'guest' && (!slot || slot === page.slot)) {
+      heading.textContent = page.displayName ? 'Welcome, ' + page.displayName + '!' : 'Meet us under the oaks'
+    }
     if (page.view === 'organizer') {
       heading.textContent = 'Guest list'
       for (const reply of page.replies) {

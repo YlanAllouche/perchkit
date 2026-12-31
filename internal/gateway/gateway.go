@@ -168,7 +168,7 @@ func (g *Gateway) serve(ctx context.Context, r Request, id *Identity, mixed bool
 	if a.Slug != slug {
 		return status(404)
 	}
-	e := model.Event{Slug: slug, Version: a.Version, Kind: "asset", At: start.Unix(), Method: method, Route: "/asset"}
+	e := model.Event{Slug: slug, Version: a.Version, ReleaseNumber: a.ReleaseNumber, Kind: "asset", At: start.Unix(), Method: method, Route: "/asset"}
 	if api {
 		e.Kind = "api"
 		e.Route = "/api/*"

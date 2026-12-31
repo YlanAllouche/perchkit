@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/YlanAllouche/perchkit/internal/deploy"
 	"github.com/YlanAllouche/perchkit/internal/model"
@@ -205,9 +207,21 @@ func (c *client) publish(ctx context.Context, b *deploy.Bundle, o options) (mode
 			}
 		}
 	}
+	// The per-slug lease serializes publishers. Use retained history so that
+	// rolling back or retiring an app never recycles a release number.
+	a.ReleaseNumber = 1
 	if old.Version == "" && !c.admin() {
+		// reserve also checks that the slug has no prior releases.
 		if err := c.reserve(ctx, a.Slug); err != nil {
 			return a, err
+		}
+	} else {
+		history, err := c.releases(ctx, a.Slug)
+		if err != nil {
+			return a, err
+		}
+		if len(history) > 0 {
+			a.ReleaseNumber = history[0].ReleaseNumber + 1
 		}
 	}
 	if err := c.stage(ctx, b, a); err != nil {
@@ -234,11 +248,12 @@ func (c *client) rollback(ctx context.Context, old model.App, version string) (m
 		return old, err
 	}
 	for _, r := range releases {
-		if r.Version == old.Version || version != "" && r.Version != version {
+		if r.Version == old.Version || version != "" && r.Version != version && strconv.Itoa(r.ReleaseNumber) != strings.TrimPrefix(version, "#") {
 			continue
 		}
 		next := old
 		next.Version = r.Version
+		next.ReleaseNumber = r.ReleaseNumber
 		next.Function = r.Function
 		next.UpdatedAt = time.Now().Unix()
 		if err := c.activate(ctx, old, next); err != nil {
@@ -295,7 +310,11 @@ func (c *client) share(ctx context.Context, a model.App, o options) (shareLink, 
 			return shareLink{}, inputError("--max-uses must be positive")
 		}
 	}
-	s, token, err := c.NewShare(ctx, model.Share{Slug: a.Slug, Label: o["label"], Recipient: o["recipient"], ExpiresAt: exp, MaxUses: n})
+	name := o["display-name"]
+	if !utf8.ValidString(name) || utf8.RuneCountInString(name) > 80 || strings.IndexFunc(name, unicode.IsControl) >= 0 {
+		return shareLink{}, inputError("display name must be at most 80 characters without control characters")
+	}
+	s, token, err := c.NewShare(ctx, model.Share{Slug: a.Slug, DisplayName: strings.TrimSpace(name), Label: o["label"], Recipient: o["recipient"], ExpiresAt: exp, MaxUses: n})
 	if err != nil {
 		return shareLink{}, err
 	}

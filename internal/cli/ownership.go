@@ -170,6 +170,21 @@ func (m *management) users(ctx context.Context) ([]Principal, error) {
 	return users, nil
 }
 
+// Only accept an ID. Look up the account again at submission time so a stale
+// listing or a client-supplied name cannot register arbitrary user identities.
+func (c *client) addUser(ctx context.Context, id string, people []Principal) (Principal, error) {
+	for _, person := range people {
+		if person.ID == id && validUserID(id) {
+			p, err := c.discover(ctx, person)
+			if err != nil {
+				return Principal{}, err
+			}
+			return p, c.record(ctx, model.App{Slug: "_management"}, "add-user."+id, "")
+		}
+	}
+	return Principal{}, store.ErrNotFound
+}
+
 func (c *client) updateUser(ctx context.Context, id, command string, o options) (Principal, error) {
 	field := "Disabled"
 	switch command {
@@ -213,7 +228,7 @@ func (c *client) transfer(ctx context.Context, a model.App, id string) (model.Ap
 	if err != nil {
 		return a, err
 	}
-	if !p.CanCreate || p.Disabled {
+	if !c.admins[id] && (!p.CanCreate || p.Disabled) {
 		return a, errForbidden
 	}
 	a.OwnerID = id
