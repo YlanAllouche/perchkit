@@ -18,6 +18,12 @@ Mixed access exposes the page to everyone. An app's Lambda decides which actions
 
 Use `--access` at deployment, or `perchkit access NAME --access MODE` afterward. Use `--allow alice@example.org,bob@example.org` for team access. The optional private host supports `--host NODE` when mapped to that app. Existing apps retain their current audience when updated. A conflicting manifest requires an explicit override. There is no public directory.
 
+## Storage on a shared hostname
+
+A data-enabled Lambda has AWS permissions for its own DynamoDB partition. A browser treats paths on the same HTTPS hostname as one origin. For example, code on `/blog/` can call `/birthday/api/attendance` as the visitor. If that visitor is an organizer, the response can include the guest list.
+
+Perchkit shows a warning in the app overview and CLI results when an app uses a per-app data role and a shared path. This leaves the audience and deployment unchanged. A dedicated hostname separates browser origins. Use one for sensitive records. Operator dry runs can identify data roles from a local profile. Connected dry runs stay offline and cannot see the gateway’s role configuration.
+
 ## What expires?
 
 - App data and answers persist by default. An access deadline stops visits without deleting answers.

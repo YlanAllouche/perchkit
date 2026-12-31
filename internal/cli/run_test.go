@@ -130,3 +130,51 @@ func TestPublicModeResetsPrivateFallback(t *testing.T) {
 		t.Fatal("accepted unsupported public SPA fallback")
 	}
 }
+
+func TestSharedStorageWarning(t *testing.T) {
+	p := profile{AppRoles: map[string]string{"notes": "private-role"}}
+	apps := []model.App{
+		{Slug: "notes", Function: "fn:1", Access: "mixed"},
+		{Slug: "notes", Function: "fn:1", Access: "me"},
+		{Slug: "notes", Function: "fn:1", Access: "me", Host: "notes"},
+		{Slug: "notes", Access: "public"},
+		{Slug: "clock", Function: "fn:1", Access: "public"},
+	}
+	data, err := json.Marshal(p.output(apps))
+	if err != nil || bytes.Contains(data, []byte("private-role")) {
+		t.Fatal("unexpected API output")
+	}
+	var rows []appOutput
+	if err := json.Unmarshal(data, &rows); err != nil || len(rows) != len(apps) {
+		t.Fatal("app list changed shape")
+	}
+	for i, a := range apps {
+		want := i < 2
+		if got := p.output(a).(appOutput); (got.Warning != "") != want || got.Warning != rows[i].Warning || rows[i].Slug != a.Slug {
+			t.Fatalf("case %d: %+v", i, got)
+		}
+	}
+}
+
+func TestOfflineStorageWarning(t *testing.T) {
+	root := t.TempDir()
+	file := filepath.Join(root, "profile.json")
+	t.Setenv("PERCHKIT_CONFIG", file)
+	if err := saveProfile(file, profile{Region: "test", Bucket: "b", Table: "t", AppRoles: map[string]string{"notes": "private-role"}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		flags []string
+		warn  bool
+	}{{nil, true}, {[]string{"--host", "notes"}, false}} {
+		var buf bytes.Buffer
+		args := []string{"deploy", "../../examples/blog", "--name", "notes", "--dry-run", "--json", "--no-build"}
+		if err := Run(t.Context(), append(args, tc.flags...), &buf); err != nil {
+			t.Fatal(err)
+		}
+		var result struct{ Name, Warning string }
+		if err := json.Unmarshal(buf.Bytes(), &result); err != nil || result.Name != "notes" || (result.Warning != "") != tc.warn || bytes.Contains(buf.Bytes(), []byte("private-role")) {
+			t.Fatal("unexpected dry run")
+		}
+	}
+}

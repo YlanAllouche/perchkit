@@ -1,6 +1,7 @@
 export interface App {
   slug: string
   ownerId?: string
+  warning?: string
   paused?: boolean
   suspended?: boolean
   version: string

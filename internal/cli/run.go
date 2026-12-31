@@ -37,7 +37,7 @@ const usage = `perchkit — publish small apps on AWS
   doctor                             Check the configured gateway or AWS session
   deploy [path] [--name slug] [--access public|link|tailnet|tailnet-link|team|me|mixed]
         [--output dir] [--api file] [--expires 7d] [--dry-run] [--no-build]
-        [--allow identity,identity] [--host service] [--spa]
+        [--allow identity,identity] [--host node] [--spa]
   list | status slug | open slug | releases slug
   rollback slug [--version NUMBER|ID] Restore a previous release, keeping current access
   access slug --access mode          Change visibility; previously public copies may persist
@@ -87,7 +87,13 @@ func Run(ctx context.Context, args []string, w io.Writer) error {
 		}
 		if o["dry-run"] != "" {
 			b.Build = nil // Never echo build command arguments into machine-readable output.
-			return printResult(w, b, o)
+			// Dry runs stay offline and work without an operator profile.
+			file, _ := configPath()
+			p, _ := loadProfile(file)
+			return printResult(w, struct {
+				*deploy.Bundle
+				Warning string `json:"warning,omitempty"`
+			}{b, p.storageWarning(b.Name, b.API, o["host"])}, o)
 		}
 		arg = b.Name
 	} else {
@@ -149,7 +155,42 @@ func Run(ctx context.Context, args []string, w io.Writer) error {
 	if err != nil {
 		return err
 	}
-	return printResult(w, value, o)
+	return printResult(w, p.output(value), o)
+}
+
+const sharedStorageWarning = "This app has storage access. On a shared hostname, scripts in other apps can call its API with the visitor’s permissions. Use a dedicated hostname for sensitive data."
+
+// Derive the warning from the operator profile at response time. Keep it
+// out of persisted app and release records and never expose role ARNs.
+type appOutput struct {
+	model.App
+	Warning string `json:"warning,omitempty"`
+}
+
+func (p profile) storageWarning(slug, api, host string) string {
+	if api != "" && host == "" && p.AppRoles[slug] != "" {
+		return sharedStorageWarning
+	}
+	return ""
+}
+
+func (p profile) describe(a model.App) appOutput {
+	return appOutput{App: a, Warning: p.storageWarning(a.Slug, a.Function, a.Host)}
+}
+
+func (p profile) output(value any) any {
+	switch v := value.(type) {
+	case model.App:
+		return p.describe(v)
+	case []model.App:
+		rows := make([]appOutput, len(v))
+		for i, a := range v {
+			rows[i] = p.describe(a)
+		}
+		return rows
+	default:
+		return value
+	}
 }
 
 func printResult(w io.Writer, v any, o options) error {

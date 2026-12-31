@@ -29,6 +29,7 @@ export function Overview({
   return (
     <>
       {app.paused && <p className="warning">This app is paused.</p>}
+      {app.warning && <p className="warning">{app.warning}</p>}
       <div className="facts">
         <div className="fact">
           <span>Address</span>
