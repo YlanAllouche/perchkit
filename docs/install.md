@@ -41,7 +41,7 @@ An empty access field uses the configured default for a new app. A build command
 **Creators** can publish without installing the AWS CLI or creating an AWS account. On a personal Tailscale device, connect to the private address supplied by your administrator. See [creator access](management.md) if you already use an operator profile.
 
 ```sh
-perchkit connect perch-admin.example.ts.net
+perchkit connect admin.example.ts.net
 perchkit whoami
 ```
 

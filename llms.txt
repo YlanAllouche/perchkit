@@ -2,7 +2,7 @@
 
 > Deploy prebuilt sites and optional Lambda APIs to AWS with one CLI. Use Tailscale Funnel for public pages and invitation links, or CloudFront without Funnel. Private apps use private Tailscale nodes.
 
-Run `perchkit --version` and `perchkit help` first. The CLI supports a local AWS operator profile as well as `perchkit connect HOST`, `perchkit whoami` and optional `--access mixed`. Use the operator-supplied private Tailscale management address, such as `perch-admin.example.ts.net`. The gateway uses operator IAM so creators need no AWS credentials.
+Run `perchkit --version` and `perchkit help` first. The CLI supports a local AWS operator profile as well as `perchkit connect HOST`, `perchkit whoami` and optional `--access mixed`. Use the operator-supplied private Tailscale management address, such as `admin.example.ts.net`. The gateway uses operator IAM so creators need no AWS credentials.
 
 New operator deployments default to public unless overridden. Delegated creators default to private (`me`). A manifest or explicit flag can select a different audience. Check `perchkit status SLUG --json` before updating. Keep existing access unless asked to change it.
 

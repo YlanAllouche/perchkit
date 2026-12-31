@@ -2,6 +2,7 @@
 
 ## Next
 
+- Support arbitrary app-defined fields on individual shares, such as party size, language or seating group. Let the app read them through the verified invitation context. Keep private management notes separate and require the app to choose which fields guests can see.
 - Let a single management endpoint provision and select additional tsnet nodes, including dedicated Funnel hostnames. Operators can already run one process per hostname with multiple apps on shared paths.
 - Separate publishing credentials from visitor gateways. Give serving nodes only read and dispatch permissions. Recheck ownership in a private deployment service and limit each publish to the authorized app.
 - Describe the private API with OpenAPI and evaluate MCP and WebMCP integrations.
