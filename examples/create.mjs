@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
 const templates = {
-  blog: ['perchkit.json', 'api/index.mjs', 'public/index.html', 'public/journal.css', 'public/journal.js'],
+  blog: ['perchkit.json', 'api/index.mjs', 'public/index.html', 'public/journal.css', 'public/journal.js', 'public/markdown.js'],
   birthday: ['perchkit.json', 'api/index.mjs', 'public/index.html', 'public/party.css', 'public/party.js'],
   react: ['perchkit.json', 'index.html', 'api/index.ts', 'src/main.tsx', 'src/style.css', 'package.json',
     'package-lock.json', 'tsconfig.json', '.gitignore'],
