@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { App, RecordEvent } from './model'
 import type { Navigate, View } from './Navigation'
-import { audience, version, when } from './format'
+import { audience, identitySource, version, when } from './format'
 import { devices, Visits } from './records'
 
 export function Overview({
@@ -30,8 +30,21 @@ export function Overview({
     <>
       {app.paused && <p className="warning">This app is paused.</p>}
       <div className="facts">
+        <div className="fact">
+          <span>Address</span>
+          <strong>{app.url || 'Unavailable'}</strong>
+        </div>
+        <div className="fact">
+          <span>Audience</span>
+          <strong>{app.access === 'mixed' ? 'Everyone' : audience(app.access)}</strong>
+        </div>
+        <div className="fact">
+          <span>Identity source</span>
+          <strong>{identitySource(app.access)}</strong>
+        </div>
+        {['link', 'mixed', 'tailnet-link'].includes(app.access) &&
+          fact('Shares', 'Invitations', 'View shares')}
         {fact('Releases', 'Current release', version(app.version, app.releaseNumber))}
-        {fact('Shares', 'Audience', audience(app.access))}
         {fact('Devices', 'Known devices', devices(events).length + ' in recent activity')}
         {fact(
           'Audit',

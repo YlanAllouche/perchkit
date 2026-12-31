@@ -555,6 +555,7 @@ td button {
   flex: 1;
 }
 .fact strong {
+  overflow-wrap: anywhere;
   font-weight: 570;
   font-size: 14px;
   text-align: right;
@@ -879,6 +880,7 @@ form button {
     padding-block: 10px;
   }
   .fact strong {
+  overflow-wrap: anywhere;
     font-size: 13px;
   }
   .intro {

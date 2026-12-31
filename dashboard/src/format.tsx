@@ -34,6 +34,7 @@ export function when(seconds: number, style: 'full' | 'day' | 'time' = 'full') {
 
 const audiences: Record<string, string> = {
   public: 'Public',
+  mixed: 'Public (mixed)',
   link: 'Invitation',
   me: 'Owner only',
   team: 'Team',
@@ -41,6 +42,17 @@ const audiences: Record<string, string> = {
   'tailnet-link': 'Tailnet + invite',
 }
 export const audience = (mode: string) => audiences[mode] ?? mode
+const identities: Record<string, string> = {
+  public: 'Anonymous',
+  mixed: 'Tailscale, invitation, both or anonymous',
+  link: 'Invitation',
+  me: 'Tailscale account or device',
+  team: 'Tailscale account or device',
+  tailnet: 'Tailscale account or device',
+  'tailnet-link': 'Tailscale and invitation',
+}
+export const identitySource = (mode: string) => identities[mode] ?? 'Unknown'
+
 export function status(app: App) {
   if (app.paused) return 'Paused'
   if (app.expiresAt > 0 && app.expiresAt <= Date.now() / 1000) return 'Expired'
@@ -50,7 +62,7 @@ export function access(app: App) {
   const label = status(app)
   const Icon = app.paused
     ? Pause
-    : app.access === 'public'
+    : app.access === 'public' || app.access === 'mixed'
       ? Globe2
       : app.access.includes('link')
         ? Mail

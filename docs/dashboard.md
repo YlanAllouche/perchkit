@@ -6,6 +6,8 @@ For a read-only view on your computer, run `perchkit dashboard` and open the ful
 
 Select an app for its overview, activity, releases, shares, devices and audit history. Switching apps keeps the current view. An owner can pause and resume an app through the hosted dashboard. Only administrators can lift an administrator suspension. Pausing keeps existing invitations. Removing an app revokes them.
 
+The overview separates the app address, audience and identity source. A mixed app lets everyone visit. Its backend can receive a Tailscale account, a redeemed invitation, both or neither. For invitation-only apps, use **Shares** to create a guest link. The address alone cannot start a guest session.
+
 ## Local sign-in
 
 The CLI binds to a random port on 127.0.0.1 and generates a random token for this process. The browser reads that token from the URL fragment, removes the fragment and keeps the token in session storage. Requests to the local API use the token. The server checks the host and origin, then runs a small set of read-only CLI commands with your active profile.
