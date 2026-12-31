@@ -82,8 +82,8 @@ export function open(app: App, full = false) {
   )
 }
 
-export function version(v: string) {
-  return v ? <code title={v}>{v}</code> : '—'
+export function version(v: string, number?: number) {
+  return v ? <code title={v}>{number ? '#' + number : v}</code> : '—'
 }
 
 // Only use bundled art. Probing deployed sites for favicons would disclose dashboard visits.

@@ -4,6 +4,7 @@ export interface App {
   paused?: boolean
   suspended?: boolean
   version: string
+  releaseNumber?: number
   access: string
   url: string
   function: string
@@ -14,6 +15,7 @@ export interface RecordEvent {
   id: string
   slug: string
   version: string
+  releaseNumber?: number
   kind: string
   actor: string
   device: string
@@ -21,6 +23,7 @@ export interface RecordEvent {
   os: string
   browser: string
   shareId: string
+  shareLabel?: string
   method: string
   route: string
   status: number
@@ -31,6 +34,7 @@ export interface RecordEvent {
 export interface Grant {
   id: string
   label: string
+  displayName?: string
   recipient: string
   maxUses: number
   uses: number

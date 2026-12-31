@@ -2,9 +2,10 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowUpRight, RefreshCw, Search } from 'lucide-react'
 import { Navigation, useNavigation, type View } from './Navigation'
 import { AppControls, Permissions } from './Admin'
+import { Invitations } from './Invitations'
 import { Overview } from './Metrics'
 import { Table } from './Table'
-import { AppList, Visits, matches, releases, shares, auditRows, deviceRows } from './records'
+import { AppList, Visits, matches, releases, auditRows, deviceRows } from './records'
 import { audience, date, deviceType, open, status } from './format'
 import { local, useIdentity, useRows } from './useRows'
 import type { App, Grant, RecordEvent, User } from './model'
@@ -12,11 +13,10 @@ import type { App, Grant, RecordEvent, User } from './model'
 const captions: Partial<Record<View, string>> = {
   Releases: 'The audience shown is the one each release had when published.',
   Activity: 'Up to 200 recent requests across apps. Public page visits may be delayed or missing.',
-  Shares: 'Review invitation usage and expiry. Secret links stay hidden.',
+
   Devices: 'Latest observation for each identified Tailscale device in the recent request sample.',
   Audit: 'Up to 200 recent changes recorded by Perchkit.',
-  Permissions:
-    'Manage Tailscale users who have connected to this dashboard. Creator access allows new apps. Disable a user to block management of existing apps too.',
+  People: 'Add people from Tailscale, grant publishing access and transfer app ownership.',
 }
 const empty: Partial<Record<View, string>> = {
   Activity: 'No requests in the current sample.',
@@ -24,7 +24,7 @@ const empty: Partial<Record<View, string>> = {
   Shares: 'No invitations for this app.',
   Releases: 'No releases for this app.',
   Audit: 'No changes in the current sample.',
-  Permissions: 'No users to show.',
+  People: 'No users to show.',
 }
 
 interface Filters {
@@ -50,11 +50,15 @@ export function Dashboard() {
   const user = identity.data
   const enabled = local || Boolean(user && !user.disabled)
   const admin = enabled && user?.admin === true
-  const people = view === 'Permissions'
-  const apps = useRows<App>(enabled && !people ? 'list' : '', updated)
+  const people = view === 'People'
+  const apps = useRows<App>(enabled ? 'list' : '', updated)
   const active = apps.rows.find((a) => a.slug === slug)
   const traffic = useRows<RecordEvent>(
-    enabled && ['Apps', 'Overview', 'Activity', 'Devices'].includes(view) ? 'activity' : '',
+    enabled && ['Apps', 'Overview', 'Activity', 'Devices', 'Shares'].includes(view)
+      ? slug && !local
+        ? 'activity/' + encodeURIComponent(slug)
+        : 'activity'
+      : '',
     updated,
   )
   const audit = useRows<RecordEvent>(
@@ -66,7 +70,7 @@ export function Dashboard() {
     updated,
   )
   const grants = useRows<Grant>(
-    view === 'Shares' && active ? 'shares/' + encodeURIComponent(active.slug) : '',
+    (view === 'Shares' || view === 'Activity') && active ? 'shares/' + encodeURIComponent(active.slug) : '',
     updated,
   )
   const users = useRows<User>(people && admin ? 'users' : '', updated)
@@ -108,6 +112,7 @@ export function Dashboard() {
               query,
               a.slug,
               a.version,
+              a.releaseNumber && '#' + a.releaseNumber,
               a.access,
               audience(a.access),
               status(a),
@@ -121,7 +126,7 @@ export function Dashboard() {
       }
       case 'Overview':
         return { body: active && <Overview app={active} events={events} changes={changes} go={go} /> }
-      case 'Permissions': {
+      case 'People': {
         const list = users.rows.filter((u) =>
           matches(
             query,
@@ -134,10 +139,35 @@ export function Dashboard() {
         )
         return {
           count: list.length,
-          body: admin && user && <Permissions users={list} viewer={user} changed={reload} />,
+          body: admin && user && (
+            <Permissions
+              users={list}
+              allUsers={users.rows}
+              apps={apps.rows}
+              viewer={user}
+              changed={reload}
+              updated={updated}
+            />
+          ),
         }
       }
+      case 'Shares':
+        return {
+          body: active && (
+            <Invitations
+              key={active.slug}
+              app={active}
+              grants={grants.rows}
+              events={events}
+              query={query}
+              filter={selected}
+              admin={admin}
+              changed={reload}
+            />
+          ),
+        }
       case 'Activity': {
+        const byId = new Map(grants.rows.map((g) => [g.id, g]))
         const list = events.filter(
           (e) =>
             (!selected || e.status >= 400) &&
@@ -153,10 +183,16 @@ export function Dashboard() {
               e.browser,
               e.os,
               e.shareId,
+              e.shareLabel,
+              byId.get(e.shareId)?.label,
+              byId.get(e.shareId)?.displayName,
               e.status,
             ),
         )
-        return { count: list.length, body: <Visits events={list} scoped={!!active} go={go} /> }
+        return {
+          count: list.length,
+          body: <Visits events={list} scoped={!!active} grants={grants.rows} go={go} />,
+        }
       }
       default: {
         const table =
@@ -164,9 +200,7 @@ export function Dashboard() {
             ? deviceRows(events, query)
             : view === 'Audit'
               ? auditRows(changes, query, !!active, go, apps.rows)
-              : view === 'Releases'
-                ? releases(versions.rows, active!, query)
-                : shares(grants.rows, query, selected)
+              : releases(versions.rows, active!, query)
         return { count: table.rows.length, body: <Table {...table} /> }
       }
     }

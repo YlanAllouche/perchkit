@@ -11,7 +11,7 @@ export const local = Boolean(token)
 
 type Result<T> = { path: string; refresh: number; data?: T; error?: string }
 
-async function request(path: string, init: RequestInit) {
+export async function request(path: string, init: RequestInit) {
   const response = await fetch('/api/' + path, {
     mode: 'same-origin',
     credentials: 'same-origin',

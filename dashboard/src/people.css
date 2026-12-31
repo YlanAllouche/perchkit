@@ -1,0 +1,40 @@
+.people-tools,
+.owned-app {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.people-tools {
+  margin-block: 14px;
+}
+.people-tools span,
+.unassigned p {
+  font-size: 14px;
+  color: var(--dim);
+}
+.owned {
+  margin: 6px 0 0 43px;
+}
+.owned-app {
+  max-width: 380px;
+  font-size: 14px;
+}
+.unassigned {
+  border-top: 1px solid var(--line);
+  padding-block: 20px;
+}
+.unassigned h2 {
+  font-size: 18px;
+}
+.unassigned p {
+  margin-block: 4px 10px;
+}
+.account-picker {
+  grid-template-columns: minmax(0, 1fr);
+}
+.account-picker select {
+  margin-top: 6px;
+  width: 100%;
+}

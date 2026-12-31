@@ -46,7 +46,7 @@ export function AppList({ apps, events, go }: { apps: App[]; events?: RecordEven
             </button>
             <span className="aud">{access(a)}</span>
             <span className="release">
-              {version(a.version)}
+              {version(a.version, a.releaseNumber)}
               <small>{when(a.updatedAt, 'day')}</small>
             </span>
             <button
@@ -75,7 +75,22 @@ export function AppList({ apps, events, go }: { apps: App[]; events?: RecordEven
   )
 }
 
-export function Visits({ events, scoped, go }: { events: RecordEvent[]; scoped: boolean; go: Navigate }) {
+export function Visits({
+  events,
+  scoped,
+  go,
+  grants = [],
+}: {
+  events: RecordEvent[]
+  scoped: boolean
+  go: Navigate
+  grants?: Grant[]
+}) {
+  const byID = new Map(grants.map((g) => [g.id, g]))
+  const invitation = (e: RecordEvent) => {
+    const grant = byID.get(e.shareId)
+    return e.shareLabel || grant?.label || grant?.displayName || 'Invitee'
+  }
   const cls = 'event' + (scoped ? ' scoped' : '')
   return (
     <>
@@ -104,7 +119,7 @@ export function Visits({ events, scoped, go }: { events: RecordEvent[]; scoped: 
                 {e.slug}
               </span>
             )}
-            <span>{e.actor || (e.shareId ? 'Invitee' : 'Anonymous')}</span>
+            <span>{e.actor || (e.shareId ? invitation(e) : 'Anonymous')}</span>
             <Device event={e} />
             <ChevronDown className="chev" size={17} aria-label="More details" />
           </summary>
@@ -133,12 +148,15 @@ export function Visits({ events, scoped, go }: { events: RecordEvent[]; scoped: 
             </div>
             <div>
               <dt>Version</dt>
-              <dd>{version(e.version)}</dd>
+              <dd>{version(e.version, e.releaseNumber)}</dd>
             </div>
             {e.shareId && (
               <div>
-                <dt>Invitation ID</dt>
-                <dd>{e.shareId}</dd>
+                <dt>Invitation</dt>
+                <dd>
+                  {invitation(e)}
+                  <small>{e.shareId}</small>
+                </dd>
               </div>
             )}
             {e.deviceId && (
@@ -172,12 +190,21 @@ export function releases(rows: App[], current: App, q: string): Records {
   return {
     head: ['Version', 'Runtime', 'Audience at deploy', 'Status'],
     rows: rows
-      .filter((a) => matches(q, a.version, a.access, audience(a.access), a.function || 'Static'))
+      .filter((a) =>
+        matches(
+          q,
+          a.version,
+          a.releaseNumber && '#' + a.releaseNumber,
+          a.access,
+          audience(a.access),
+          a.function || 'Static',
+        ),
+      )
       .map((a) => ({
         key: a.version,
         cells: [
           <>
-            {version(a.version)}
+            {version(a.version, a.releaseNumber)}
             <small>{when(a.updatedAt)}</small>
           </>,
           a.function || 'Static',
@@ -185,32 +212,6 @@ export function releases(rows: App[], current: App, q: string): Records {
           a.version === current.version ? <strong className="good">Current</strong> : 'Previous',
         ],
       })),
-  }
-}
-
-export function shares(rows: Grant[], q: string, filter: string): Records {
-  return {
-    head: ['Invitation', 'Recipient', 'Uses and expiry', 'Status'],
-    rows: rows
-      .filter((g) => matches(q, g.label, g.id, g.recipient) && (!filter || shareStatus(g) === filter))
-      .map((g) => {
-        const s = shareStatus(g)
-        return {
-          key: g.id,
-          cells: [
-            <>
-              <strong>{g.label || 'Untitled'}</strong>
-              <small>{g.id}</small>
-            </>,
-            g.recipient || '—',
-            <>
-              {g.uses} / {g.maxUses || '∞'}
-              <small>{g.expiresAt ? when(g.expiresAt) : 'No expiry'}</small>
-            </>,
-            <span className={s === 'Active' ? 'good' : ''}>{s}</span>,
-          ],
-        }
-      }),
   }
 }
 
@@ -247,7 +248,9 @@ export function auditRows(
   return {
     head: ['Time', scoped ? 'Action' : 'App', scoped ? 'Actor' : 'Action and actor', 'Grant or version'],
     rows: rows
-      .filter((e) => matches(q, e.kind, e.actor, e.slug, e.version, e.shareId))
+      .filter((e) =>
+        matches(q, e.kind, e.actor, e.slug, e.version, e.releaseNumber && '#' + e.releaseNumber, e.shareId),
+      )
       .map((e) => {
         const action = e.kind.replace(/^audit\./, '')
         return {
@@ -258,7 +261,7 @@ export function auditRows(
               action
             ) : !current.has(e.slug) ? (
               e.slug === '_management' ? (
-                'Permissions'
+                'People'
               ) : (
                 e.slug
               )
@@ -276,7 +279,7 @@ export function auditRows(
                 <small>{e.actor}</small>
               </>
             ),
-            version(e.shareId || e.version),
+            e.shareId ? <code>{e.shareId}</code> : version(e.version, e.releaseNumber),
           ],
         }
       }),

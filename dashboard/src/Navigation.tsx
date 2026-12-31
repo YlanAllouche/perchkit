@@ -7,14 +7,15 @@ import { local } from './useRows'
 
 const globalTabs = ['Apps', 'Activity', 'Devices', 'Audit'] as const
 const appTabs = ['Overview', 'Activity', 'Releases', 'Shares', 'Devices', 'Audit'] as const
-export type View = (typeof globalTabs)[number] | (typeof appTabs)[number] | 'Permissions'
+export type View = (typeof globalTabs)[number] | (typeof appTabs)[number] | 'People'
 export type Navigate = (view: View, slug?: string) => void
 
 function readRoute() {
   const params = new URLSearchParams(location.search)
-  const view = params.get('view')
+  const rawView = params.get('view')
+  const view = rawView === 'permissions' ? 'people' : rawView
   const slug = params.get('app') || ''
-  const choices: readonly View[] = slug ? appTabs : [...globalTabs, 'Permissions']
+  const choices: readonly View[] = slug ? appTabs : [...globalTabs, 'People']
   return { view: choices.find((t) => t.toLowerCase() === view) ?? choices[0], slug }
 }
 
@@ -26,7 +27,7 @@ export function useNavigation() {
     return () => window.removeEventListener('popstate', back)
   }, [])
   const go: Navigate = (view, slug = route.slug) => {
-    if (view === 'Apps' || view === 'Permissions') slug = ''
+    if (view === 'Apps' || view === 'People') slug = ''
     if (view === route.view && slug === route.slug) return
     const url = new URL(location.href)
     url.search = ''
@@ -125,7 +126,7 @@ export function Navigation({
   const tabs: readonly View[] = active
     ? appTabs
     : user?.admin && !user.disabled
-      ? [...globalTabs, 'Permissions']
+      ? [...globalTabs, 'People']
       : globalTabs
   return (
     <header>
