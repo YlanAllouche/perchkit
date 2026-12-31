@@ -32,6 +32,26 @@
   background: white;
   font-size: 16px;
 }
+.invite-options summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-block: 1px solid var(--line);
+  color: var(--link);
+  font-weight: 550;
+}
+.invite-options[open] {
+  background: transparent;
+}
+.invite-fields {
+  display: grid;
+  gap: 14px;
+  padding-top: 14px;
+}
+.invite-options[open] + .invite-defaults {
+  display: none;
+}
 .invite-limits {
   display: grid;
   grid-template-columns: 1fr 1fr;

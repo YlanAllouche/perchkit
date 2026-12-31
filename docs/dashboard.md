@@ -22,7 +22,7 @@ Public HTML on CloudFront uses optional, best-effort CloudFront Function logs in
 
 ## Shares
 
-On an invitation-enabled app, open **Shares → Create invitation**. Give it a private label and optionally a guest-visible name and an opaque recipient reference. Copy the secret link before closing the dialog. To replace a lost link, revoke it and create a replacement. A replacement gets a new ID.
+On an invitation-enabled app, open **Shares → Create invitation**. Enter a guest name once or leave it blank. The dashboard uses this name too. **More options** lets you override the dashboard label privately, attach an existing recipient ID, or limit expiry and sessions. New invitations default to no expiry and unlimited sessions. Copy the secret link before closing the dialog. To replace a lost link, revoke it and create a replacement. A replacement gets a new ID.
 
 Expand an invitation to see its session count, expiry and recent API calls. Last seen and call counts use the activity sample. Sessions and replies are counted separately. See [invitation rules](access.md).
 
