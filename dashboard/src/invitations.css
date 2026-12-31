@@ -1,0 +1,83 @@
+.invite-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.invite-bar button {
+  padding: 10px 14px;
+  font-size: 14px;
+}
+.invite-dialog label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 550;
+  min-width: 0;
+}
+.invite-dialog small {
+  font-weight: 400;
+}
+.invite-dialog input,
+.invite-dialog select {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  min-height: 40px;
+  padding: 7px 10px;
+  border: 1px solid #dacbc3;
+  border-radius: 8px;
+  background: white;
+  font-size: 16px;
+}
+.invite-limits {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.invite-row {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+  grid-template-columns: 1.4fr 1fr 1fr 0.7fr 20px;
+  font-size: 14px;
+  border-top: 1px solid var(--line);
+  padding: 16px 4px;
+}
+.invite-row.labels {
+  border: 0;
+  font-size: 13px;
+  padding-block: 0 8px;
+}
+.invite-log {
+  padding: 0 14px 14px;
+}
+.invite-log .between {
+  margin: 0 0 6px;
+}
+.invite-log small {
+  margin-bottom: 10px;
+}
+.invite-request {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 10px;
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+@media (max-width: 645px) {
+  .invite-row {
+    grid-template-columns: 1.2fr 1fr 0.8fr 16px;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .invite-row > :nth-child(3) {
+    display: none;
+  }
+  .invite-row small {
+    font-size: 12px;
+  }
+}

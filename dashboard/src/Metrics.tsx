@@ -30,7 +30,7 @@ export function Overview({
     <>
       {app.paused && <p className="warning">This app is paused.</p>}
       <div className="facts">
-        {fact('Releases', 'Current release', version(app.version))}
+        {fact('Releases', 'Current release', version(app.version, app.releaseNumber))}
         {fact('Shares', 'Audience', audience(app.access))}
         {fact('Devices', 'Known devices', devices(events).length + ' in recent activity')}
         {fact(
