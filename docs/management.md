@@ -4,10 +4,10 @@ One private gateway can serve the dashboard, CLI and agents. Creators use a pers
 
 ## Connect as a creator
 
-Get the private management hostname from your operator. Use the node's private management port, for example `gateway.example.ts.net:9443`. Use the same origin in a browser to see the hosted dashboard.
+Get the private management hostname from your operator. Use the dedicated Tailscale Service, for example `perch-admin.example.ts.net`. Use the same origin in a browser to see the hosted dashboard.
 
 ```sh
-perchkit connect gateway.example.ts.net:9443
+perchkit connect perch-admin.example.ts.net
 perchkit whoami --json
 ```
 
@@ -17,7 +17,7 @@ The CLI keeps the gateway URL in its profile. To keep your direct AWS operator p
 
 ```sh
 export PERCHKIT_CONFIG="$HOME/.config/perchkit/creator.json"
-perchkit connect gateway.example.ts.net:9443
+perchkit connect perch-admin.example.ts.net
 ```
 
 Once authorized, try a fresh app name.
@@ -42,6 +42,8 @@ Pause withdraws public files and blocks serving, keeping invitations and applica
 
 ## Manage publishers
 
+Open **People → Add from Tailscale** to register a member before their first visit. The directory uses personal devices visible to the gateway. A person with several devices appears once. Tagged machines and people without a visible personal device are omitted. Adding a member grants no publishing rights. Use the separate creator control for trusted publishers. Select **Transfer** beside an owned or admin-managed app to assign an enabled creator or administrator.
+
 An administrator sets the gateway's `PERCHKIT_ADMINS` to verified Tailscale user IDs. Keep the management origin private, separate from hosted apps and Funnel. The listener must validate the hostname and resolve the actual peer with WhoIs. Use a dedicated AWS role with the operator permissions and restrict the tailnet policy to intended devices.
 
 **Only grant access to publishers you trust with your shared origins.** Sites on different paths of the same hostname can run JavaScript with the same browser privileges. Use separate installations for independent trust groups. Keep management and public publishing on different origins even for trusted creators.
@@ -49,13 +51,15 @@ An administrator sets the gateway's `PERCHKIT_ADMINS` to verified Tailscale user
 In an admin's connected profile, use the numeric ID from `users` after verifying the account.
 
 ```sh
+perchkit directory --json
+perchkit add-user 12345
 perchkit users --json
 perchkit grant 12345 --trust-shared-origin
 ```
 
 - `revoke-creator 12345` stops new app creation. Existing ownership stays in place.
 - `disable-user 12345` blocks management of existing apps too. Their published content stays online. `enable-user 12345` restores earlier grants unless separately revoked.
-- `transfer notes --id 67890` gives a known, enabled creator control of that app, including its releases, grants and data through its code. Review the recipient carefully.
+- `transfer notes --id 67890` gives a known, enabled creator or administrator control of that app, including its releases, grants and data through its code. Review the recipient carefully.
 - `pause notes` as an administrator blocks the owner's mutations until an administrator runs `resume notes`. Administrators can repair apps while suspended without changing ownership.
 
 An owner controls only their own apps. Existing operator apps without an owner remain admin-only. Operators must provision data-backed Lambda roles separately and reserve those names. A delegated creator cannot create an app under a configured data-role name. An admin can deploy it and then transfer ownership. Only an admin can assign a dedicated hostname or remove an app.
@@ -72,13 +76,15 @@ The stable prefix is `/api/v1/`. The hosted dashboard also accepts `/api/`. The 
 | GET | `list`, `status/{app}` | Visible apps or one app |
 | GET | `activity`, `stats`, `audit` | Visible events, optionally scoped with `/{app}`. Use `since`, `limit` and, except for audit, `denied=true` |
 | GET | `shares/{app}`, `releases/{app}`, `logs/{app}` | Invitations without secrets, releases or Lambda logs. Logs accept `since` |
+| GET | `directory` | Personal accounts visible to the gateway, for admins |
+| POST | `add-user/{id}` | Register a visible member without granting creator access |
 | GET | `users`, `costs` | Admin-only accounts or configured AWS budget |
 | POST | `grant/{id}?trust-shared-origin=true`, `revoke-creator/{id}` | Admin creator permissions |
 | POST | `disable-user/{id}`, `enable-user/{id}` | Admin management access |
 | POST | `deploy/{app}` | Upload the locally built bundle |
 | POST | `access/{app}?access=link`, `expire/{app}?expires=7d` | Audience or protected app expiry |
-| POST | `share/{app}`, `revoke/{app}?id=...` | Create or revoke an invitation. Share accepts `recipient`, `label`, `expires`, `max-uses` |
-| POST | `rollback/{app}`, `pause/{app}`, `resume/{app}` | Restore a release, optionally with `version`, or change availability |
+| POST | `share/{app}`, `revoke/{app}?id=...` | Create or revoke an invitation. Share accepts `recipient`, `label`, `display-name`, `expires`, `max-uses` |
+| POST | `rollback/{app}`, `pause/{app}`, `resume/{app}` | Restore a release, optionally with a release number or full ID in `version`, or change availability |
 | POST | `transfer/{app}?id=...`, `remove/{app}` | Admin ownership transfer or retirement |
 
 Use the CLI to package deployments. A direct upload takes an uncompressed `application/x-tar` body with generated files under `site/`, including `site/index.html`, and an optional bundled CommonJS Lambda handler at `api/index.js`. The gateway accepts one upload at a time, up to 32 MiB including headers, 5,000 static files and 4 MiB per protected file. It validates the archive in memory and never executes a project build. Deploy options are `access`, `allow`, `expires`, `spa=true` and admin-only `host`. A manifest-only access choice travels as `manifest-access`, so a manifest cannot silently change visibility on an update.

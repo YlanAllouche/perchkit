@@ -172,7 +172,11 @@ func (c *client) execute(ctx context.Context, cmd, slug string, b *deploy.Bundle
 		if _, err := c.keys(ctx, "public/__doctor__/"); err != nil {
 			return nil, err
 		}
-		return map[string]any{"ok": true, "caller": c.actor, "region": c.Region, "url": c.URL, "defaultAccess": c.DefaultAccess}, nil
+		publicURL := c.MixedURL
+		if publicURL == "" {
+			publicURL = c.URL
+		}
+		return map[string]any{"ok": true, "caller": c.actor, "region": c.Region, "url": publicURL, "defaultAccess": c.DefaultAccess}, nil
 	case "list":
 		apps, err := c.visibleApps(ctx)
 		if err != nil {

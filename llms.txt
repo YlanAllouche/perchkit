@@ -1,8 +1,8 @@
 # Perchkit
 
-> Deploy prebuilt sites and optional Lambda APIs to AWS with one CLI. Use CloudFront for public pages and invitation links, or Tailscale for private apps.
+> Deploy prebuilt sites and optional Lambda APIs to AWS with one CLI. Use Tailscale Funnel for public pages and invitation links, or CloudFront without Funnel. Private apps use Tailscale Services.
 
-Run `perchkit --version` and `perchkit help` first. The CLI supports a local AWS operator profile as well as `perchkit connect HOST`, `perchkit whoami` and optional `--access mixed`. Use the operator-supplied private Tailscale management address, such as `gateway.example.ts.net:9443`. The gateway uses operator IAM so creators need no AWS credentials.
+Run `perchkit --version` and `perchkit help` first. The CLI supports a local AWS operator profile as well as `perchkit connect HOST`, `perchkit whoami` and optional `--access mixed`. Use the operator-supplied private Tailscale management address, such as `perch-admin.example.ts.net`. The gateway uses operator IAM so creators need no AWS credentials.
 
 New operator deployments default to public unless overridden. Delegated creators default to private (`me`). A manifest or explicit flag can select a different audience. Check `perchkit status SLUG --json` before updating. Keep existing access unless asked to change it.
 
@@ -22,6 +22,8 @@ Inspect trusted builds with `perchkit deploy PATH --no-build --dry-run --json` a
 - [Starter copier](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/examples/create.mjs) copies a project and its SDK imports with `node examples/create.mjs react NEW_DIR`, or choose `blog` or `birthday`.
 - [Browser SDK](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/sdk/client.mjs) provides `api()` for app-relative requests and `viewer()` for mixed apps.
 - [Lambda SDK](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/sdk/server.mjs) reads trusted identity and manages forms and records. Authorize writes and reports on the server. DynamoDB app data persists by default.
+
+Use `--display-name` for a guest-visible greeting and `--label` for private management. The API supplies the verified grant to the backend. Only admins can register members with `directory` and `add-user ID`. Creator access is a separate grant. Use `releaseNumber` or the original version for rollback.
 
 ## Operations
 

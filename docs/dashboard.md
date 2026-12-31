@@ -1,6 +1,6 @@
 # Dashboard
 
-For the hosted dashboard, open the gateway’s private HTTPS address on port 9443 from a personal Tailscale device. The [management API](management.md) checks your account and app ownership on every request. The Permissions tab lets an administrator grant creation rights or disable an account. A visitor invitation or organizer role alone grants no management access.
+For the hosted dashboard, open the private management Service address from a personal Tailscale device. The [management API](management.md) checks your account and app ownership on every request. The People tab lets an administrator add visible Tailscale members, grant creation rights, disable accounts or transfer ownership. A visitor invitation or organizer role alone grants no management access.
 
 For a read-only view on your computer, run `perchkit dashboard` and open the full URL it prints. Press Ctrl+C to end the local session.
 
@@ -16,8 +16,14 @@ Keep this URL private. Never forward the port or share the token. A new process 
 
 The dashboard shows a bounded sample of up to 200 requests. Gateway records can include a time, app, route, status, duration, grant and actor. Private traffic can identify a Tailscale device and, for user-owned devices, a login. Browser and OS families can be inferred. An anonymous browser visit cannot reliably identify a person or a physical device.
 
-Public HTML uses optional, best-effort CloudFront Function logs in us-east-1. Records can arrive late. These records exclude raw URLs, IPs, cookies and raw user agents. An older app may require a redeploy to add the necessary object metadata. The Devices view shows the latest observation for identified devices within the sample. Audit lists changes separately. See [setup](setup.md) for retention and opt-out settings.
+Public HTML on CloudFront uses optional, best-effort CloudFront Function logs in us-east-1. Records can arrive late. These records exclude raw URLs, IPs, cookies and raw user agents. An older app may require a redeploy to add the necessary object metadata. The Devices view shows the latest observation for identified devices within the sample. Audit lists changes separately. See [setup](setup.md) for retention and opt-out settings.
 
 ## Shares
 
-Select an app to inspect its grants, usage limits and expiry dates. The dashboard omits secret URLs. Generate a replacement and revoke a lost link with the [invitation commands](access.md).
+On an invitation-enabled app, open **Shares → Create invitation**. Give it a private label and optionally a guest-visible name and an opaque recipient reference. Copy the secret link before closing the dialog. To replace a lost link, revoke it and create a replacement. A replacement gets a new ID.
+
+Expand an invitation to see its session count, expiry and recent API calls. Last seen and call counts use the activity sample. Sessions and replies are counted separately. See [invitation rules](access.md).
+
+## Releases
+
+Releases are numbered per app. Hover over a number to see the full identifier. Use `perchkit rollback notes --version 2` to restore release #2. Full identifiers still work. Rollback keeps the audience and app data, and subsequent publishes continue the sequence.
