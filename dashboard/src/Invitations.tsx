@@ -61,7 +61,10 @@ function InvitationDialog({
         return
       }
       const result = await response.json()
-      if (typeof result.url !== 'string' || !result.url.startsWith(app.url + '_open#invite=')) throw Error()
+      if (
+        typeof result.url !== 'string' ||
+        !(result.url.startsWith(app.url + 'i#') || result.url.startsWith(app.url + '_open#invite='))
+      ) throw Error()
       setLink(result.url)
     } catch {
       setError('Could not confirm the change. Close and refresh Shares before trying again.')

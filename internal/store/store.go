@@ -134,11 +134,15 @@ func (s *Store) NewShare(ctx context.Context, sh model.Share) (model.Share, stri
 	if sh.Slug == "" || sh.MaxUses < 0 || sh.ExpiresAt != 0 && sh.ExpiresAt <= time.Now().Unix() {
 		return model.Share{}, "", errors.New("invalid share")
 	}
-	sh.ID = rand.Text()
+	// The link carries a single bearer secret. The public ID locates the grant
+	// without disclosing that secret or requiring a secondary index.
+	var secret [16]byte
+	rand.Read(secret[:])
+	token := base64.RawURLEncoding.EncodeToString(secret[:])
+	sh.ID = "g_" + digest(token)
 	sh.CreatedAt = time.Now().Unix()
 	sh.Uses = 0
 	sh.Revoked = false
-	token := sh.ID + "." + rand.Text()
 	row, err := marshal(sh)
 	if err != nil {
 		return model.Share{}, "", err
@@ -168,19 +172,37 @@ func (s *Store) Revoke(ctx context.Context, slug, id string) error {
 
 const SessionSeconds = 12 * 60 * 60
 
+// invitationID accepts old ID.secret links as well as compact fragments.
+func invitationID(token string) string {
+	if id, secret, ok := strings.Cut(token, "."); ok {
+		if id == "" || len(id) > 96 || len(secret) < 20 || len(secret) > 128 {
+			return ""
+		}
+		return id
+	}
+	if len(token) != 22 {
+		return ""
+	}
+	raw, err := base64.RawURLEncoding.Strict().DecodeString(token)
+	if err != nil || len(raw) != 16 {
+		return ""
+	}
+	return "g_" + digest(token)
+}
+
 // Redeem counts only explicit exchanges, never asset requests or page previews.
 // Uses and the session are committed atomically, even for competing clients.
-func (s *Store) Redeem(ctx context.Context, slug, token string) (string, error) {
-	id, secret, ok := strings.Cut(token, ".")
-	if !ok || id == "" || len(id) > 96 || len(secret) < 20 || len(secret) > 128 {
-		return "", ErrNotFound
+func (s *Store) Redeem(ctx context.Context, slug, token string) (session, shareID string, err error) {
+	id := invitationID(token)
+	if id == "" {
+		return "", "", ErrNotFound
 	}
 	now := time.Now().Unix()
-	session := rand.Text()
+	session = rand.Text()
 	row := key("SESSIONS#"+slug, digest(session))
 	row["ttl"] = num(now + SessionSeconds)
 	row["shareId"] = str(id)
-	_, err := s.db.TransactWriteItems(ctx, &dynamodb.TransactWriteItemsInput{TransactItems: []types.TransactWriteItem{
+	_, err = s.db.TransactWriteItems(ctx, &dynamodb.TransactWriteItemsInput{TransactItems: []types.TransactWriteItem{
 		{Update: &types.Update{TableName: s.table, Key: key("SHARES#"+slug, "SHARE#"+id),
 			UpdateExpression:          aws.String("SET #uses = #uses + :one"),
 			ConditionExpression:       aws.String("#digest = :digest AND revoked = :no AND (expiresAt = :zero OR expiresAt > :now) AND (maxUses = :zero OR #uses < maxUses)"),
@@ -193,13 +215,13 @@ func (s *Store) Redeem(ctx context.Context, slug, token string) (string, error) 
 		if errors.As(err, &cancel) {
 			for _, r := range cancel.CancellationReasons {
 				if aws.ToString(r.Code) == "ConditionalCheckFailed" {
-					return "", ErrNotFound
+					return "", "", ErrNotFound
 				}
 			}
 		}
-		return "", err
+		return "", "", err
 	}
-	return session, nil
+	return session, id, nil
 }
 
 // Session re-checks revocation and grant expiry on each protected request.

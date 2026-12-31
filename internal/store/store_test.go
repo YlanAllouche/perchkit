@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -45,11 +46,14 @@ func TestShareDigestAndAtomicSession(t *testing.T) {
 	})
 	ctx := context.Background()
 	sh, token, err := s.NewShare(ctx, model.Share{Slug: "party", MaxUses: 1, Recipient: "guest", Uses: 98})
-	if err != nil || sh.ID == "" || sh.Uses != 0 || len(token) < 40 || !strings.HasPrefix(token, sh.ID+".") {
+	if err != nil || sh.ID != "g_"+digest(token) || sh.Uses != 0 || len(token) != 22 {
 		t.Fatalf("mint: %v", err)
 	}
-	session, err := s.Redeem(ctx, sh.Slug, token)
-	if err != nil || len(session) < 20 || strings.Contains(put+txn, token) || strings.Contains(txn, session) {
+	if raw, err := base64.RawURLEncoding.Strict().DecodeString(token); err != nil || len(raw) != 16 {
+		t.Fatal("expected an unpadded 128-bit URL-safe fragment")
+	}
+	session, shareID, err := s.Redeem(ctx, sh.Slug, token)
+	if err != nil || shareID != sh.ID || len(session) < 20 || strings.Contains(put+txn, token) || strings.Contains(txn, session) {
 		t.Fatalf("bearer token in storage or invalid redemption: %v", err)
 	}
 	for _, v := range []string{digest(token), "SHARES#party", "SHARE#" + sh.ID} {
@@ -66,6 +70,30 @@ func TestShareDigestAndAtomicSession(t *testing.T) {
 	if err := json.Unmarshal([]byte(txn), &transaction); err != nil || len(transaction.TransactItems) != 2 ||
 		transaction.TransactItems[0]["Update"] == nil || transaction.TransactItems[1]["Put"] == nil {
 		t.Fatal("use count and session must be committed together")
+	}
+}
+
+func TestInvitationCompatibility(t *testing.T) {
+	const legacy = "old-id.old-secret-at-least-twenty"
+	var calls int
+	s := testStore(func(op, body string) string {
+		calls++
+		if !strings.HasSuffix(op, ".TransactWriteItems") || !strings.Contains(body, "SHARE#old-id") ||
+			!strings.Contains(body, digest(legacy)) || strings.Contains(body, "old-secret") {
+			t.Fatal("incorrect legacy lookup")
+		}
+		return "{}"
+	})
+	if session, id, err := s.Redeem(t.Context(), "party", legacy); err != nil || session == "" || id != "old-id" {
+		t.Fatal("failed to redeem an old link")
+	}
+	for _, token := range []string{"", "short", "id.tiny", "g_" + digest(legacy), strings.Repeat("!", 22), strings.Repeat("A", 21) + "B"} {
+		if _, id, err := s.Redeem(t.Context(), "party", token); !errors.Is(err, ErrNotFound) || id != "" {
+			t.Fatal("accepted malformed fragment or public grant ID")
+		}
+	}
+	if calls != 1 {
+		t.Fatal("malformed fragments reached the database")
 	}
 }
 func TestSessionExpiryAndRevocation(t *testing.T) {

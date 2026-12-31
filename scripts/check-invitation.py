@@ -34,10 +34,11 @@ if __name__ == "__main__":
     request("", 404)
     grant = cli("share", "rsvp", "--label", "Integration check", "--max-uses", "1", "--expires", "1h")
     try:
-        token = url.parse_qs(url.urlsplit(grant["url"]).fragment)["invite"][0]
-        request("_open", 200)
-        request("_open", 204, {"token": token})
-        request("_open", 404, {"token": token})
+        landing, token = url.urldefrag(grant["url"])
+        assert landing == base + "i" and len(token) == 22
+        request("i", 200)
+        request("i", 204, {"token": token})
+        request("i", 404, {"token": token})
         request("", 200)
         info = json.loads(request("api/rsvp", 200))
         assert info == {"answer": None, "grant": grant["id"]}

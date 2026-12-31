@@ -26,7 +26,7 @@ type Repository interface {
 	App(context.Context, string) (model.App, error)
 	Record(context.Context, model.Event) error
 	Session(context.Context, string, string) (model.Share, error)
-	Redeem(context.Context, string, string) (string, error)
+	Redeem(context.Context, string, string) (session, shareID string, err error)
 }
 type Backend interface {
 	Asset(context.Context, string) ([]byte, error)
@@ -171,13 +171,15 @@ func (g *Gateway) serve(ctx context.Context, r Request, id *Identity, mixed bool
 	if a.Slug != slug {
 		return status(404)
 	}
+	invites := a.Access == "link" || a.Access == "tailnet-link" || a.Access == "mixed"
+	landingPage := invites && (rel == "i" || rel == "_open")
 	e := model.Event{Slug: slug, Version: a.Version, ReleaseNumber: a.ReleaseNumber, Kind: "asset", At: start.Unix(), Method: method, Route: "/asset"}
 	if api {
 		e.Kind = "api"
 		e.Route = "/api/*"
-	} else if rel == "_open" {
+	} else if landingPage {
 		e.Kind = "invite"
-		e.Route = "/_open"
+		e.Route = "/" + rel
 	} else if rel == "" || rel == "index.html" || strings.Contains(r.Headers["accept"], "text/html") {
 		e.Kind = "navigation"
 		e.Route = "/"
@@ -234,8 +236,8 @@ func (g *Gateway) serve(ctx context.Context, r Request, id *Identity, mixed bool
 		return
 	}
 	var share model.Share
-	if a.Access == "link" || a.Access == "tailnet-link" || a.Access == "mixed" {
-		if rel == "_open" {
+	if invites {
+		if landingPage {
 			return g.open(ctx, r, base, &e)
 		}
 		req := http.Request{Header: http.Header{"Cookie": r.Cookies}}

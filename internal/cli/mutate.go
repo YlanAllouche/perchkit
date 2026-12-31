@@ -329,5 +329,5 @@ func (c *client) share(ctx context.Context, a model.App, o options) (shareLink, 
 	if err := c.record(ctx, a, "share", s.ID); err != nil {
 		return shareLink{}, errors.Join(err, c.Revoke(ctx, a.Slug, s.ID))
 	}
-	return shareLink{Share: s, URL: a.URL + "_open#invite=" + url.QueryEscape(token)}, nil
+	return shareLink{Share: s, URL: a.URL + "i#" + token}, nil
 }
