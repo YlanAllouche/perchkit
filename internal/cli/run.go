@@ -38,6 +38,7 @@ const usage = `perchkit — publish small apps on AWS
   logs slug [--since 1h]             Read app Lambda logs
   costs                              Read your configured AWS budget
   dashboard                          Start a private operator dashboard on loopback
+  --version                          Print the CLI version
 
 Add --json for a machine-readable result. The default audience for a new app
 is public unless your profile overrides it. Existing apps keep their audience.

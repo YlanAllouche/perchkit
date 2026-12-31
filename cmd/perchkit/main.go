@@ -12,6 +12,8 @@ import (
 	"github.com/YlanAllouche/perchkit/internal/dashboard"
 )
 
+var version = "dev"
+
 func main() {
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "perchkit:", err)
@@ -19,6 +21,10 @@ func main() {
 	}
 }
 func run() error {
+	if len(os.Args) == 2 && (os.Args[1] == "--version" || os.Args[1] == "version") {
+		fmt.Println("perchkit", version)
+		return nil
+	}
 	if len(os.Args) == 2 && os.Args[1] == "dashboard" {
 		return dashboard.Run()
 	}
