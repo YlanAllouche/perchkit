@@ -111,7 +111,7 @@ CloudFront serves public files directly. Perchkit’s gateway runs in Lambda for
   <img src="docs/images/requests.svg" alt="Public files need no Lambda. The internet gateway or the private host serves protected files and invokes the app Lambda for authorized API calls. The browser loads /clock/ and then requests /clock/api/time. The handler receives /api/time.">
 </picture>
 
-[Follow a request through AWS and Tailscale](docs/architecture.md) · [What stays running](docs/architecture.md#what-stays-running)
+[Follow a request through AWS and Tailscale](docs/architecture.md) · [What stays running](docs/architecture.md#what-stays-running) · [From source to runtime](docs/architecture.md#from-source-to-runtime)
 
 ## Guides
 
