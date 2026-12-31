@@ -6,13 +6,17 @@ const sample = {
   title: 'A morning on the water',
   body: 'At first light the lake looked perfectly still. Then a loon surfaced beside the canoe and drew a *silver line* all the way to the far shore.',
   publishedAt: '2026-09-12T12:00:00Z',
-  revision: 0,
 }
 const sampleID = Date.parse(sample.publishedAt) + '-00000000-0000-0000-0000-000000000000'
 
-// Older posts have a DynamoDB key but no revision. No migration is needed.
-function present(id, { title, body, publishedAt, editedAt, revision = 1 }, organizer) {
-  return { title, body, publishedAt, editedAt, ...(organizer && { id, revision }) }
+// Use the last publication or edit time as the revision for conditional saves.
+function revisionOf(article) {
+  return article === sample ? 0 : Date.parse(article.editedAt ?? article.publishedAt)
+}
+
+function present(id, article, organizer) {
+  const { title, body, publishedAt, editedAt } = article
+  return { title, body, publishedAt, editedAt, ...(organizer && { id, revision: revisionOf(article) }) }
 }
 
 export async function posts(event, db) {
@@ -39,7 +43,7 @@ export async function posts(event, db) {
   const now = new Date()
   if (input.id === undefined && input.revision === undefined) {
     const id = now.getTime() + '-' + randomUUID()
-    const article = { title, body, publishedAt: now.toISOString(), revision: 1 }
+    const article = { title, body, publishedAt: now.toISOString() }
     if (!await data.put(id, article, { createOnly: true })) return json(409, {})
     return json(201, present(id, article, true))
   }
@@ -51,8 +55,9 @@ export async function posts(event, db) {
   const saved = await data.get(id)
   const current = saved ?? (id === sampleID ? sample : null)
   if (!current) return json(404, {})
-  if (revision !== (current.revision ?? 1)) return json(409, {})
-  const article = { title, body, publishedAt: current.publishedAt, editedAt: now.toISOString(), revision: revision + 1 }
+  if (revision !== revisionOf(current)) return json(409, {})
+  const editedAt = new Date(Math.max(now.getTime(), revision + 1)).toISOString()
+  const article = { title, body, publishedAt: current.publishedAt, editedAt }
   // Check again atomically in case another organizer saved since our read.
   const condition = saved ? { ifUnchanged: saved } : { createOnly: true }
   if (!await data.put(id, article, condition)) return json(409, {})
