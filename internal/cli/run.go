@@ -168,7 +168,7 @@ type appOutput struct {
 }
 
 func (p profile) storageWarning(slug, api, host string) string {
-	if api != "" && host == "" && p.AppRoles[slug] != "" {
+	if api != "" && (host == "" || p.funnelHost(host)) && p.AppRoles[slug] != "" {
 		return sharedStorageWarning
 	}
 	return ""
