@@ -82,7 +82,7 @@ func (g *Gateway) invoke(ctx context.Context, r Request, a model.App, rel string
 	if id != nil && a.Access != "mixed" {
 		actor = id.Login
 	}
-	visitor, err := g.visitor(ctx, a, id, sh)
+	visitor, err := g.visitor(ctx, a, id, sh, appBackend)
 	if err != nil {
 		return fail(err)
 	}

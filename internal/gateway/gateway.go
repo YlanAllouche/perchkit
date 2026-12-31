@@ -277,7 +277,7 @@ func (g *Gateway) serve(ctx context.Context, r Request, id *Identity, mixed bool
 		if method != "GET" && method != "HEAD" {
 			return status(405)
 		}
-		v, err := g.visitor(ctx, a, id, share)
+		v, err := g.visitor(ctx, a, id, share, browserViewer)
 		if err != nil {
 			return fail(err)
 		}
