@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/YlanAllouche/perchkit/internal/dashboard"
 	"github.com/YlanAllouche/perchkit/internal/gateway"
 	"tailscale.com/client/tailscale/apitype"
+	"tailscale.com/ipn/ipnstate"
 	"tailscale.com/tsnet"
 )
 
@@ -35,7 +37,30 @@ func identity(r *http.Request, resolve lookup) (*gateway.Identity, cli.Principal
 	return id, user, nil
 }
 
-func management(ctx context.Context, host, path string, resolve lookup) (http.Handler, error) {
+// The gateway sees the peers in its own network map, which can be a subset
+// of the tailnet. Never treat a tagged node's profile as a personal account.
+func personalAccounts(status *ipnstate.Status) []cli.Principal {
+	people := []cli.Principal{}
+	seen := map[string]bool{}
+	for _, peer := range status.Peer {
+		if peer == nil || !peer.InNetworkMap || peer.IsTagged() || peer.ShareeNode || peer.AltSharerUserID != 0 {
+			continue
+		}
+		u := status.User[peer.UserID]
+		if u.ID <= 0 || u.ID != peer.UserID || u.LoginName == "" {
+			continue
+		}
+		id := strconv.FormatInt(int64(u.ID), 10)
+		if !seen[id] {
+			seen[id] = true
+			people = append(people, cli.Principal{ID: id, Login: u.LoginName, DisplayName: u.DisplayName, ProfilePicURL: u.ProfilePicURL})
+		}
+	}
+	sort.Slice(people, func(i, j int) bool { return people[i].Login < people[j].Login })
+	return people
+}
+
+func management(ctx context.Context, host, path string, resolve lookup, status func(context.Context) (*ipnstate.Status, error)) (http.Handler, error) {
 	admins := strings.FieldsFunc(os.Getenv("PERCHKIT_ADMINS"), func(r rune) bool { return r == ',' || r == ' ' })
 	api, err := cli.NewManagement(ctx, path, admins, func(r *http.Request) (cli.Principal, error) {
 		_, user, err := identity(r, resolve)
@@ -43,6 +68,12 @@ func management(ctx context.Context, host, path string, resolve lookup) (http.Ha
 			return cli.Principal{}, errors.New("management requires a user-owned Tailscale device")
 		}
 		return user, nil
+	}, func(ctx context.Context) ([]cli.Principal, error) {
+		s, err := status(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return personalAccounts(s), nil
 	})
 	if err != nil {
 		return nil, err

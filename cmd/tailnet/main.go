@@ -100,7 +100,7 @@ func run(ctx context.Context) error {
 			return err
 		}
 		host := name + ":9443"
-		h, err := management(ctx, host, path, lc.WhoIs)
+		h, err := management(ctx, host, path, lc.WhoIs, lc.Status)
 		if err != nil {
 			return err
 		}
