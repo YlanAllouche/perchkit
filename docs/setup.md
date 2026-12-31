@@ -104,4 +104,27 @@ export PERCHKIT_ORGANIZERS='{"blog":["12345"],"birthday":["12345"]}'
 
 Restart the gateway. With `mixedUrl` configured, public, invitation-only and mixed apps use the node’s HTTPS port 443 at `/name/`. Only mixed apps receive a Tailscale subject. Deploy the updated AWS gateway Lambda and Tailscale gateway before upgrading the CLI. To move an existing CloudFront app, reapply its audience with `perchkit access NAME --access public` or `--access link`. Check that files fit the 4 MiB gateway limit first. This retires the old route. Redistribute invitation links using the new base address and original fragment, or issue fresh grants. Without `mixedUrl`, public and invitation apps continue to use CloudFront. The listener for internet visitors accepts Funnel connections only. A separate listener accepts direct tailnet peers and resolves them with WhoIs. Both use the same URL. Use verified numeric IDs in the optional organizer map. App owners also have organizer access on direct personal connections. Verify the anonymous path from outside the tailnet and check authorization on the actual API, including a rejected write. Keep management on its separate private node.
 
+### Add a second Funnel hostname
+
+To keep event apps separate from a blog, enroll another node using the Funnel settings above. Give it a different name such as `events`, distinct persistent node state, and its own Funnel permission. Use the same app registry and subject key to preserve visitor IDs across moves. Configure the required organizers on the destination. Keep each node’s own Tailscale state private.
+
+Add the following fields to the management and operator profiles, with your tailnet suffix. Restart the management process after updating its profile.
+
+```json
+{
+  "mixedUrl": "https://apps.example.ts.net",
+  "funnelHosts": ["events"]
+}
+```
+
+An administrator can now choose the existing node for a new app or move a route. For example, move a mixed app with the following command.
+
+```sh
+perchkit access dinner --access mixed --host events
+```
+
+The route is now `https://events.example.ts.net/dinner/`. Check that the original path on `apps` returns 404 and that the intended audience can reach the new URL. Use `--host apps` to select the default node again. Existing grants survive a move. Revoke unwanted grants and distribute fresh links privately. An update within the Funnel audiences keeps the current hostname unless you select another one.
+
+Each Funnel node can serve several apps. Reserve one node per group of mutually trusted apps. A separate hostname changes the [browser origin](architecture.md#security-boundaries). On one EC2 instance the processes can still share the same AWS role. Keep publisher access restricted.
+
 One host is a single failure point for all Funnel apps, management and tailnet routes. Apps still on CloudFront continue independently. When moving a node, stop the old instance before restoring its state. Verify DNS, HTTPS and both audiences. Do not run two machines on a copy of the same node state.

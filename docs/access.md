@@ -1,63 +1,96 @@
-# Visitor access and invitation links
+# Visitor access and invitations
 
-New apps default to public for operators unless overridden. Delegated creators default to `me`. A hard-to-guess path on a public site can still be opened by anyone. Select link access before publishing material meant for invitees. These settings control visitors. [Operator permissions](dashboard.md) are separate.
+Start with one question. **What should a stranger see if they get the base URL?** For a birthday party, `link` hides the entire page until a guest redeems an invitation. With `mixed`, everyone can see the event details and your handler decides who can reply or see the guest list.
+
+[Publishing permissions](management.md) are separate. A person can visit a site or organize an event without being able to deploy code.
 
 ## Choose an audience
 
-| Access | Who can open the app | Route |
+| `--access` | Who can open the app | What identifies the visitor |
 | --- | --- | --- |
-| public | Anyone on the internet | /name/ |
-| link | Anyone with a valid invitation | /name/ with Funnel or /s/name/ on CloudFront |
-| me | Configured owner identities | Private /name/ |
-| team | Approved identities plus owners | Private /name/ |
-| tailnet | Peers with node access | Private /name/ |
-| tailnet-link | Allowed peers with a grant | Private /name/ |
-| mixed | Anyone, with optional Tailscale identity or invitation | Node /name/ via Funnel or direct Tailscale |
+| `me` | App owner and configured private owners | Direct Tailscale connection |
+| `team` | Owners plus the identities in `--allow` | Tailscale login or stable node ID |
+| `tailnet` | Peers allowed to reach the private node | Direct Tailscale connection |
+| `tailnet-link` | Allowed peers with a valid invitation session | Tailscale peer and invitation |
+| `link` | Anyone with a valid invitation session | Invitation only |
+| `mixed` | Everyone | Optional Tailscale account, invitation, both or neither |
+| `public` | Everyone | Anonymous |
 
-Mixed access exposes the page to everyone. An app's Lambda decides which actions require a verified organizer or invitation. See the [examples](examples.md) and [gateway setup](setup.md).
+On a Funnel node, `public` and `link` withhold the visitor’s Tailscale identity even when the request arrives directly over the tailnet. A `mixed` app can use WhoIs on a direct connection. An internet request through Funnel cannot establish a Tailscale account. A tagged machine has a device identity and no personal account.
 
-Use `--access` at deployment, or `perchkit access NAME --access MODE` afterward. Use `--allow alice@example.org,bob@example.org` for team access. The optional private host supports `--host NODE` when mapped to that app. Existing apps retain their current audience when updated. A conflicting manifest requires an explicit override. There is no public directory.
+Use `--access` on the first deploy. Without an explicit choice or manifest setting, delegated creators default to `me` and operators normally default to `public`. Subsequent deploys keep the current audience. A conflicting manifest requires an explicit override.
 
-## Storage on a shared hostname
+To open an existing private app to a teammate, supply the teammate’s Tailscale login. Separate multiple identities with commas.
 
-A data-enabled Lambda has AWS permissions for its own DynamoDB partition. A browser treats paths on the same HTTPS hostname as one origin. For example, code on `/blog/` can call `/birthday/api/attendance` as the visitor. If that visitor is an organizer, the response can include the guest list.
+```sh
+perchkit access notes --access team --allow reviewer@example.org
+```
 
-Perchkit shows a warning in the app overview and CLI results when an app uses a per-app data role and a shared path. This leaves the audience and deployment unchanged. A dedicated hostname separates browser origins. Use one for sensitive records. Operator dry runs can identify data roles from a local profile. Connected dry runs stay offline and cannot see the gateway’s role configuration.
-
-## What expires?
-
-- App data and answers persist by default. An access deadline stops visits without deleting answers.
-- CLI invitations have no expiry and allow unlimited redemptions unless you pass `--expires` or `--max-uses`. The optional JavaScript invitation helper defaults to seven days.
-- Opening the invitation page costs no use. Selecting **Open invitation** starts a session for up to 12 hours and counts as one use. Revocation and earlier expiry still apply.
-- Response limits are independent. In the RSVP example, **Check again** reads the existing answer after a failed request. A second answer cannot overwrite the first.
-
-## Short links
-
-Invitations use `/name/i#<secret>` with a 22-character random fragment. The grant ID used by the app, audit trail and revocation stays out of the link. Opening the page removes the fragment from browser history. Only the explicit confirmation sends the secret to the gateway. Keep the full link private.
-
-Reserve `i` at the app root for invitations.
+Check the returned URL when changing audiences. The app may move to a different hostname. Previously downloaded copies remain with their recipients.
 
 ## A personalized invitation
 
+From the repository root, deploy a [greeting](../examples/invite) under an unused name. It needs no app data role.
+
 ```sh
-perchkit deploy examples/rsvp
-perchkit share rsvp --label "Guest 1" --recipient guest-1 --expires 7d
-perchkit shares rsvp
-perchkit revoke rsvp --id GRANT_ID
+perchkit deploy examples/invite --name garden --access link
 ```
 
-[RSVP](../examples/rsvp) needs an application data role as described in [setup](setup.md). Use an opaque recipient reference. A link proves possession of an invitation. Anyone who receives a forwarded copy can use it. Link previews never consume a use. An explicit redemption opens an HTTPS session for up to 12 hours, subject to earlier expiry or revocation. Use `--max-uses 1` for a single session. The RSVP app independently enforces one answer per grant. A guest may reopen a multi-use link to see their original answer.
+Create a link for one guest and send it privately. Replace the sample display name with a greeting the guest is comfortable sharing.
 
-The [server-side invitation helper](../internal/store/invitations.mjs) can create and revoke grants from a trusted, data-enabled app backend. Protect issuance with your own administrator authorization. Keep the destination URL in trusted configuration. Never expose an unrestricted minting endpoint.
+```sh
+perchkit share garden --display-name "Guest 1" --expires 7d
+```
+
+The app displays **Welcome, Guest 1!** Anyone with a forwarded copy can see the same greeting. The guest can use the original link on another device while it remains valid. Both visits carry the same invitation ID (`shareId`).
+
+| Optional field | Where it goes |
+| --- | --- |
+| `--display-name` | The backend can display this to the link holder. The dashboard can also use it as the guest name. |
+| `--label` | A private management label. The gateway leaves it out of the visitor identity. |
+| `--recipient` | An opaque reference for your app to match against an existing record. Two links for the same recipient still have different invitation IDs. |
+
+Find the grant ID to revoke a lost link. Listing invitations doesn’t recover the original secret.
+
+```sh
+perchkit shares garden
+```
+
+```sh
+perchkit revoke garden --id GRANT_ID
+```
+
+Revocation invalidates existing sessions on the next check. A replacement link gets a new ID and may create a new reply slot. You can also [manage invitations in the dashboard](dashboard.md#shares).
+
+## Short links
+
+A link looks like `/garden/i#<secret>`. Reserve `i` at the app root. The 22-character random secret lives in the URL fragment, which the browser omits from the initial request. The landing page clears the fragment from the address bar. Only selecting **Open invitation** sends the secret to the gateway.
+
+The gateway creates a session with a `Secure`, `HttpOnly`, `SameSite=Strict` cookie scoped to the app path. It checks the session and grant on protected requests. The grant ID appears in management records and the app’s trusted context. Keep the full link out of logs, screenshots and public messages.
+
+## What expires?
+
+| Item | Default | What changes it |
+| --- | --- | --- |
+| App access | No deadline | `perchkit expire garden --expires 24h` blocks visits to the entire app after one day. Use `--expires never` to clear a deadline. Public static files served directly through CloudFront don’t support expiry. |
+| Invitation | No deadline and unlimited sessions in the CLI and dashboard | `share --expires 7d` sets a deadline for that link. `--max-uses 1` allows one successful redemption. The optional server-side invitation helper defaults to seven days. |
+| Browser session | Up to 12 hours | Earlier app or invitation expiry and revocation still apply. A valid link with uses remaining can start another session. |
+| Saved answers | Retained | Your app controls whether answers can change or be deleted. Ending access doesn’t erase them. |
+
+A link preview uses zero sessions. Confirming an invitation uses one. Reloading the app with a valid cookie uses no additional sessions. **One redemption and one reply are different rules.** For an event, leave sessions unlimited so a guest can come back on another device, then enforce one answer per invitation in the backend.
 
 ## What your app owns
 
-Perchkit supplies the invitation ID, optional guest name and optional recipient reference to the authorized backend. Your app decides what that visitor may do. For example, the [RSVP handler](../examples/rsvp/api/rsvp.ts) accepts an answer and its [storage adapter](../examples/rsvp/api/index.ts) writes once per grant using a DynamoDB condition. Two links issued to the same recipient have different grant IDs. If your rule is one answer per verified person, add identity verification and enforce that rule in your app.
+Perchkit supplies the visitor identity. Your Lambda chooses how to use it. For example, the [birthday app](../examples/birthday/api/index.mjs) checks the organizer role first, then the invitation, then falls back to a public view. The organizer can read replies. A guest can submit once. Everyone else can see the event details.
 
-| Redeem a link | Answer in the example | Revisit after answering |
-| --- | --- | --- |
-| ![Open invitation](images/invite.png) | ![Garden supper question](images/rsvp.png) | ![Saved answer](images/confirmed.png) |
+If a request times out after saving, **Check again** reads the current result. A conditional DynamoDB write prevents two submissions from overwriting each other. The [RSVP app](../examples/rsvp/api/index.ts) lets the link holder read the saved answer. The birthday app reveals only whether someone answered. Choose that behavior with forwarded links in mind.
 
-Use `--display-name Alex` for a guest-visible greeting. The private `--label` is for management. Anyone with the link can see the guest name if the app displays it.
+For server-side issuance, the [invitation helper](../internal/store/invitations.mjs) needs a data-enabled Lambda. Check who may create and revoke invitations, and set the destination URL in trusted configuration. See [the SDK examples](examples.md#reuse-the-sdk) for app-side authorization and storage.
 
-Track the grant ID alongside a private guest list. Inspect consumption in **Shares** and check the answer in the app's own data. A redeemed invitation does not mean a guest answered yes. Keep the link secret, avoid putting real names in labels and revoke lost links individually.
+## Storage on a shared hostname
+
+An app’s Lambda role limits its direct DynamoDB access. In the browser, scripts on `/blog/` can call `/birthday/api/attendance` on the same origin as the visitor. An organizer visiting a vulnerable blog could expose the guest list.
+
+The CLI and app overview warn when a data-enabled app uses a shared path. This warning leaves the deployment and audience unchanged. A connected dry run stays offline and cannot inspect the gateway’s configured roles.
+
+For sensitive data, have an administrator reserve a separate hostname. With `--host events`, a preconfigured Funnel node serves `/birthday/` and can also serve other apps by path. A dedicated private node can mount one app at `/`. The CLI selects an existing node. The operator provisions it. See [security boundaries](architecture.md#security-boundaries) and [operator setup](setup.md).

@@ -1,108 +1,156 @@
 # Start with a working app
 
-Choose a starter from the repository root. Use a new directory and unused app name for each project. The copier includes only the starter sources and the SDK files it needs. You can move the result out of the checkout.
+Run these commands from the repository root with an unused app name. The [starter copier](../examples/create.mjs) creates a new directory containing the selected sources and the SDK files they use. You can move that directory out of the checkout.
 
-| Starter | Frontend | Backend | Audience |
-| --- | --- | --- | --- |
-| [React](../examples/react) | Vite and TypeScript | Optional clock Lambda | Public by default |
-| [Invite](../examples/invite) | Personal greeting | Reads the invitation name, no database needed by the app | Invitation holders |
-| [Blog](../examples/blog) | Markdown editor and preview | Articles in DynamoDB | Everyone reads, organizers write |
-| [Birthday](../examples/birthday) | Invitation with three views | One reply per invitation in DynamoDB | Public landing page, invited guests, organizer list |
+| Start here | What you can try | What persists |
+| --- | --- | --- |
+| [Welcome](../examples/welcome) | Deploy one HTML page | Static release |
+| [Clock](../examples/clock) | Call a TypeScript Lambda from a static page | No application records |
+| [React](../examples/react) | Build with Vite and call an optional API | No application records |
+| [Invite](../examples/invite) | Greet a guest by name behind an invitation | Perchkit stores the invitation |
+| [RSVP](../examples/rsvp) | Hide the whole event behind an invitation | One answer per invitation in DynamoDB |
+| [Birthday](../examples/birthday) | Show public details, a guest form or an organizer list on one URL | One answer per invitation in DynamoDB |
+| [Blog](../examples/blog) | Let everyone read and organizers edit Markdown | Articles in DynamoDB |
 
-There are also directly deployable examples for a [static page](../examples/welcome), a [clock](../examples/clock) and an [invitation-only RSVP](../examples/rsvp). The RSVP example requires a valid invitation to view the site. The birthday example lets anyone see the event details. Use fictional details when testing.
+Use `node examples/create.mjs` for React, Invite, Birthday and Blog. Deploy the Welcome, Clock and RSVP directories directly. A dry run inspects the package locally. Publishing requires a [configured profile](management.md) and permission to create the app.
 
 ## React with an optional Lambda
 
-Use Node 24 or later. The starter builds a static site with relative paths and bundles an API separately. No rendering server runs.
+Use Node 24 or later. The starter builds static HTML and JavaScript with relative URLs. Its server code is a separate Lambda. There’s no rendering server.
 
 ```sh
 node examples/create.mjs react time-check
 npm --prefix time-check ci
-perchkit deploy time-check --dry-run
 ```
 
-Review the listed files, then publish with a configured Perchkit profile.
+Build and inspect the files before you publish.
 
 ```sh
-perchkit deploy time-check --no-build
+perchkit deploy time-check --access me --dry-run
 ```
 
-The button calls `./api/time` and displays the server time in your locale. Vite's local preview serves only the frontend. Delete the `api` directory and replace the button with your own content for a purely static site.
+Reuse that build for a private deployment.
+
+```sh
+perchkit deploy time-check --access me --no-build
+```
+
+The button calls `./api/time` and displays the server time in your locale. Vite’s local preview serves only the frontend. For a static site, remove the `api` directory and replace the button. After changing the source, omit `--no-build` to regenerate the frontend.
 
 ## Welcome a guest by name
 
-```sh
-node examples/create.mjs invite invite
-perchkit deploy invite --dry-run
-perchkit deploy invite
-perchkit share invite --display-name Alex
-```
-
-Open the secret link and confirm the invitation to see “Welcome, Alex!” This app requires an invitation even for the owner. The [handler](../examples/invite/api/index.mjs) checks the grant and returns only the name. Without a display name the page says “Welcome!” Anyone with the link can see the greeting. The link identifies an invitation, so a forwarded copy gives the same greeting.
-
-## Set up the two mixed apps
-
-The blog and birthday examples need a gateway and CLI that support `mixed` access. Each uses one URL for both direct Tailscale visitors and external guests via Funnel. Only co-host applications from mutually trusted publishers on that origin.
-
-1. Have the operator enable Funnel, set a persistent visitor key and configure the deployment profile's `mixedUrl` as the gateway's HTTPS node origin. See [operator setup](setup.md).
-2. Before the first deployment, include your chosen app names in Terraform's `apps_with_data`, apply the change and refresh the deployment profile. For these commands the names are `blog` and `birthday`. The default log-only Lambda role cannot store data.
-3. The app owner can organize the app from a personal Tailscale device. To assign additional organizers, set the gateway's `PERCHKIT_ORGANIZERS` to a JSON map like `{"blog":["123"],"birthday":["123","456"]}` with real Tailscale user IDs in your private configuration. Restart the gateway after changing its settings.
-
-### Publish articles
+This is the smallest example with a verified invitation. No app data role is required.
 
 ```sh
-node examples/create.mjs blog blog
-perchkit deploy blog --dry-run
-perchkit deploy blog
+node examples/create.mjs invite greeting
+perchkit deploy greeting --access link
 ```
 
-Open the URL over Tailscale as an organizer. Select **New article**, enter a title and Markdown body, then **Preview** and publish. Choose **Edit article** to revise a post in place. Headings, emphasis, lists, block quotes, code and HTTP(S) links render in both views. Raw HTML stays text.
+```sh
+perchkit share greeting --display-name "Guest 1"
+```
 
-The Lambda stores the source and publication date in DynamoDB under the app name and article ID. These records survive new deployments at the same app name. Editing keeps the publication date and checks the saved revision. If someone else saved first, copy your draft before reloading to see their changes.
+Confirm the invitation to see **Welcome, Guest 1!** Without a name the page says **Welcome!** The [handler](../examples/invite/api/index.mjs) checks the invitation and returns just the display name. Even the owner needs a valid session to open the page. A forwarded copy gives its holder the same greeting.
 
-Visit the same URL from outside the tailnet to read published articles. The Lambda checks the organizer role on every write. An invitation grants no publishing permissions.
+## Before you store data
 
-### Collect birthday replies
+The next three examples need an [operator](setup.md) to add the chosen app names to Terraform’s `apps_with_data`, apply the change and refresh the deployment profile before the first deploy. The default logging role cannot store records. An administrator deploys each reserved name first and can [transfer ownership](management.md#manage-publishers) afterward.
+
+Blog and Birthday also need a `mixed` gateway.
+
+- Enable Funnel, configure `mixedUrl` and set a persistent visitor key with `PERCHKIT_SUBJECT_KEY_FILE`. External users and direct tailnet users can open the same URL.
+- The assigned app owner is an organizer on a personal Tailscale device. For apps without an assigned owner or for additional organizers, set `PERCHKIT_ORGANIZERS` in the gateway’s private configuration. Use a map of app names to Tailscale user IDs, such as `{"blog":["123"],"birthday":["123","456"]}`. Restart the affected gateway after changing these settings.
+- Review [shared browser access](architecture.md#security-boundaries). For private replies, reserve a separate origin for the event. The optional `--host events` below selects an additional preconfigured Funnel node. That node can still host other apps under other paths.
+
+## Collect birthday replies
+
+The event details are public. Use fictional details for testing. This example assumes an administrator has configured the `events` node. Omit `--host events` to use the default Funnel hostname when sharing that origin is appropriate.
 
 ```sh
 node examples/create.mjs birthday birthday
-perchkit deploy birthday --dry-run
-perchkit deploy birthday
-perchkit share birthday --display-name Alex --expires 7d
+perchkit deploy birthday --access mixed --host events
 ```
 
-After redemption, the birthday API reads `identity(event).displayName` from the verified grant. The guest page uses text content to show “Welcome, Alex!” and falls back to a generic heading when no name was set. Organizers see the guest list instead.
+Issue a separate link for each guest and keep it private.
 
-The printed invitation URL is secret. Issue a separate link for each guest. The birthday app saves the invitation name with each new reply for the organizer list. Use `--recipient` only if you need to associate an invitation with an existing record. Open a test link in a non-organizer browser and reply. Reopen the same link on another device to see confirmation. The gateway identifies the link holder by grant. Forwarding a link lets another person use the same slot. A new link creates a new slot, even for the same recipient.
+```sh
+perchkit share birthday --display-name "Guest 1" --expires 7d
+```
 
-An organizer sees replies and counts, with a **More replies** button for additional pages. The guest sees only whether an answer exists. The browser's **Check again** button reads the result after a network failure. The Lambda uses a conditional write so two racing requests cannot both save. Revoking a link or letting it expire leaves the saved record intact.
+Try three visits to the same deployment.
+
+| Visit | Expected behavior |
+| --- | --- |
+| Base address from outside the tailnet | Anyone can read the event details. No reply form or guest list. |
+| Invitation in a non-organizer browser | After confirmation, the guest can answer once. Reopen the same link on a different device to see whether a reply exists. The saved answer stays private. |
+| Base address from an organizer’s personal Tailscale device | The organizer sees replies and counts. **More replies** loads another page. This role takes priority even when the browser also has a guest session. |
+
+The [birthday handler](../examples/birthday/api/index.mjs) saves the name from the verified invitation with the answer. A forwarded link uses the same slot. Issuing a new link creates a new slot, even with the same optional `--recipient` value.
+
+If a submission times out, **Check again** reads the current state. A conditional write prevents concurrent replies from replacing each other. Expiring or revoking the link leaves the record intact.
+
+### Hide the whole event
+
+For an invitation-only event, try the [RSVP app](../examples/rsvp) under its own data-enabled name.
+
+```sh
+perchkit deploy examples/rsvp --access link
+```
+
+```sh
+perchkit share rsvp --expires 7d
+```
+
+The [storage adapter](../examples/rsvp/api/index.ts) saves one answer per invitation in DynamoDB. A returning link holder can see the original answer. Use this design only if you’re comfortable with someone who receives a forwarded link seeing it too.
+
+## Publish articles
+
+```sh
+node examples/create.mjs blog blog
+perchkit deploy blog --access mixed
+```
+
+Open the URL directly over Tailscale as an organizer. Select **New article**, enter a title and Markdown body, choose **Preview** and publish. Use **Edit article** to revise it in place. Headings, emphasis, lists, block quotes, code and HTTP(S) links render in both views. Raw HTML stays text.
+
+Visit the same URL outside the tailnet to read the published article. The [Lambda](../examples/blog/api/index.mjs) checks the organizer role before every write. An invitation gives no publishing rights.
+
+The initial sample article is built into the handler. Publishing or editing writes the article source and publication date to DynamoDB under the app name and article ID. Redeploying at the same name keeps those records. Edits preserve the publication date and check the saved revision. If another organizer saved first, copy your draft before reloading their changes.
 
 ## Reuse the SDK
 
-The [browser module](../sdk/client.mjs) includes TypeScript declarations. Import the file directly from your frontend. Paths assume the page is at the app root, such as `/blog/`.
+The [browser helpers](../sdk/client.mjs) include TypeScript declarations. In a bundled frontend such as the copied React starter, import them from `src/`. These calls assume the page is at the app root, such as `/blog/`.
 
 ```js
 import { viewer, api } from '../sdk/client.mjs'
 
-const visitor = await viewer() // Mixed apps only. For choosing which controls to show.
+const visitor = await viewer() // Mixed apps only. Use this for display.
 const page = await api('posts')
 ```
 
-Calling `api('posts', { title, body })` sends JSON with POST. The [server module](../sdk/server.mjs) is for app Lambdas. Read the verified authorizer context and check permissions before reading protected data or making changes.
+`api('posts', { title, body })` sends JSON with POST. Always authorize the request independently in Lambda. For example, this handler exposes a private report only to organizers. It assumes the [server module](../sdk/server.mjs) is in the project’s `sdk/` directory alongside `api/`, as in the copied Birthday starter.
 
 ```js
 import { identity, json, records } from '../sdk/server.mjs'
 
 export async function handler(event) {
+  if (event.rawPath !== '/api/report') return json(404, {})
+  if (event.requestContext.http.method !== 'GET') return json(405, {})
   const visitor = identity(event)
   if (!visitor?.organizer) return json(403, {})
-  if (event.requestContext.http.method !== 'GET') return json(405, {})
   return json(200, await records('posts').list({ limit: 10 }))
 }
 ```
 
-- `identity(event)` returns null for a missing, mismatched or unsupported authorizer. A valid result includes `userId`, `shareId`, `recipient`, `displayName` and `organizer`. Use the app-scoped user ID for account-specific records. Keep these identifiers server-side.
-- `records(name)` stores JSON under the current app's partition. Use `get(id)`, `put(id, value)` and `list({ limit, after })`. Pass the previous page's `next` as `after`. A conditional `put(id, value, { createOnly: true })` returns false if the record already exists. For edits, `put(id, value, { ifUnchanged: previous })` returns false if the stored value has changed since `previous` was read with `get(id)`. Leave that previous object unmodified. Values are limited to 64 KiB each. Records have no automatic expiry.
-- `form(name, { by: 'invitation', editable: false })` stores one response per grant. Choose `by: 'account'` for one per verified Tailscale account. Use `editable: true` for replacement on resubmission. Check for the required identity first. The application validates fields and decides who may read previous answers or list results. See [birthday's handler](../examples/birthday/api/index.mjs) for a complete example.
+| Helper | What it does |
+| --- | --- |
+| `identity(event)` | Checks the gateway authorizer context against the app and returns `null` for missing or unsupported identity context. A valid visitor can have an app-scoped `userId`, `shareId`, `recipient`, `displayName` and `organizer` flag. |
+| `records('posts')` | Stores JSON values up to 64 KiB each in this app’s DynamoDB partition, without automatic expiry. Use `get(id)`, `put(id, value)` and `list({ limit, after })`. Pass a page’s `next` as `after`. |
+| `form('attendance')` | Stores one response per invitation by default. Use `{ by: 'account' }` for one per verified account or `{ editable: true }` to permit replacement. Check the required identity and validate fields before `submit(visitor, fields)`. Authorize reads and reports separately. |
 
-Run `node --test sdk/*.test.mjs` to exercise the handlers locally with an in-memory DynamoDB adapter. These tests do not provision AWS resources.
+For a first write, `put(id, value, { createOnly: true })` returns false if the record already exists. For edits, pass the unmodified result of `get(id)` as `{ ifUnchanged: previous }`. A false result means the stored value no longer matches. Ask the editor to review the latest version.
+
+Run the SDK tests with an in-memory DynamoDB adapter and no AWS resources.
+
+```sh
+node --test sdk/*.test.mjs
+```
