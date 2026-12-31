@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="64" height="64">
+  <title>Perchkit</title>
+  <path fill="#006d57" d="M1 30 9 13H2Q10 11 15 4Q22 -3 27 6L32 10H26Q25 24 12 24L9 30Z"/>
+  <circle cx="22" cy="7" r="1.6" fill="white"/>
+</svg>
