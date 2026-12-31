@@ -205,14 +205,8 @@ func collect(root string, b *Bundle) error {
 		if path == filepath.Join(root, b.API) {
 			return nil
 		}
-		ext := strings.ToLower(filepath.Ext(rel))
-		switch strings.ToLower(d.Name()) {
-		case "perchkit.json", "package.json", "package-lock.json", "tsconfig.json", "credentials.json", "secrets.json", "config.json", "id_rsa", "id_ed25519":
-			return nil
-		}
-		switch ext {
-		case ".html", ".css", ".js", ".mjs", ".cjs", ".json", ".webmanifest", ".webp", ".avif", ".gif", ".png", ".jpg", ".jpeg", ".svg", ".ico", ".woff", ".woff2", ".eot", ".otf", ".ttf", ".mp3", ".ogg", ".mp4", ".webm", ".wav", ".wasm", ".xml", ".txt", ".pdf", ".csv", ".vtt", ".glb", ".gltf", ".bin", ".jsonl":
-		default:
+		ct, ok := outputType(rel)
+		if !ok {
 			return nil
 		}
 		info, err := d.Info()
@@ -226,16 +220,6 @@ func collect(root string, b *Bundle) error {
 		data, err := os.ReadFile(path)
 		if err != nil {
 			return err
-		}
-		ct := mime.TypeByExtension(ext)
-		switch ext {
-		case ".mjs", ".js", ".cjs":
-			ct = "text/javascript; charset=utf-8"
-		case ".webmanifest":
-			ct = "application/manifest+json"
-		}
-		if ct == "" {
-			ct = "application/octet-stream"
 		}
 		b.Files = append(b.Files, File{Path: rel, Data: data, ContentType: ct, SHA256: fmt.Sprintf("%x", sha256.Sum256(data))})
 		if rel == "index.html" {
@@ -252,6 +236,30 @@ func collect(root string, b *Bundle) error {
 	return nil
 }
 
+func outputType(rel string) (string, bool) {
+	ext := strings.ToLower(filepath.Ext(rel))
+	switch strings.ToLower(filepath.Base(rel)) {
+	case "perchkit.json", "package.json", "package-lock.json", "tsconfig.json", "credentials.json", "secrets.json", "config.json", "id_rsa", "id_ed25519":
+		return "", false
+	}
+	switch ext {
+	case ".html", ".css", ".js", ".mjs", ".cjs", ".json", ".webmanifest", ".webp", ".avif", ".gif", ".png", ".jpg", ".jpeg", ".svg", ".ico", ".woff", ".woff2", ".eot", ".otf", ".ttf", ".mp3", ".ogg", ".mp4", ".webm", ".wav", ".wasm", ".xml", ".txt", ".pdf", ".csv", ".vtt", ".glb", ".gltf", ".bin", ".jsonl":
+	default:
+		return "", false
+	}
+	ct := mime.TypeByExtension(ext)
+	switch ext {
+	case ".mjs", ".js", ".cjs":
+		ct = "text/javascript; charset=utf-8"
+	case ".webmanifest":
+		ct = "application/manifest+json"
+	}
+	if ct == "" {
+		ct = "application/octet-stream"
+	}
+	return ct, true
+}
+
 func packAPI(path string) ([]byte, error) {
 	result := api.Build(api.BuildOptions{EntryPoints: []string{path}, Bundle: true, Write: false, Platform: api.PlatformNode, Target: api.ES2022, Format: api.FormatCommonJS, External: []string{"@aws-sdk/*"}})
 	if len(result.Errors) > 0 {
@@ -260,13 +268,17 @@ func packAPI(path string) ([]byte, error) {
 	if len(result.OutputFiles) != 1 {
 		return nil, errors.New("API should output one JavaScript file")
 	}
+	return zipAPI(result.OutputFiles[0].Contents)
+}
+
+func zipAPI(script []byte) ([]byte, error) {
 	var buf bytes.Buffer
 	w := zip.NewWriter(&buf)
 	f, err := w.Create("index.js")
 	if err != nil {
 		return nil, err
 	}
-	if _, err = f.Write(result.OutputFiles[0].Contents); err != nil {
+	if _, err = f.Write(script); err != nil {
 		return nil, err
 	}
 	if err = w.Close(); err != nil {

@@ -32,12 +32,13 @@ import (
 type client struct {
 	*store.Store
 	profile
-	cfg     aws.Config
-	files   *s3.Client
-	db      *dynamodb.Client
-	fn      *lambda.Client
-	actor   string
-	account string
+	cfg       aws.Config
+	files     *s3.Client
+	db        *dynamodb.Client
+	fn        *lambda.Client
+	principal *Principal
+	actor     string
+	account   string
 }
 
 func connect(ctx context.Context, p profile) (*client, error) {

@@ -14,6 +14,11 @@ import (
 
 func cookieName(slug string) string { return "__Secure-perchkit-" + slug }
 
+func sessionCookie(slug, base, session string, maxAge int) string {
+	cookie := http.Cookie{Name: cookieName(slug), Value: session, Path: base, MaxAge: maxAge, Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode}
+	return cookie.String()
+}
+
 // The link's fragment stays off the wire until a human chooses to open it.
 const landing = `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -78,9 +83,8 @@ func (g *Gateway) open(ctx context.Context, r Request, base string, e *model.Eve
 		}
 		e.ShareID, _, _ = strings.Cut(body.Token, ".")
 		e.Kind = "redeemed"
-		cookie := http.Cookie{Name: cookieName(e.Slug), Value: session, Path: base, MaxAge: store.SessionSeconds, Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode}
 		out := status(204)
-		out.Cookies = []string{cookie.String()}
+		out.Cookies = []string{sessionCookie(e.Slug, base, session, store.SessionSeconds)}
 		return out
 	default:
 		return status(405)

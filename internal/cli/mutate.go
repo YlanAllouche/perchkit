@@ -46,6 +46,11 @@ func (c *client) lock(ctx context.Context, slug string) (func() error, error) {
 
 func (p profile) location(a model.App) (string, error) {
 	switch a.Access {
+	case "mixed":
+		if p.MixedURL == "" || a.Host != "" {
+			return "", errors.New("mixed requires a configured mixedUrl and no dedicated host")
+		}
+		return p.MixedURL + "/" + a.Slug + "/", nil
 	case "public", "link":
 		if p.URL == "" {
 			return "", errors.New("profile requires a public url")
@@ -94,7 +99,7 @@ func (c *client) configure(a *model.App, access string, o options) error {
 	if o["host"] != "" {
 		a.Host = o["host"]
 	}
-	if a.Access == "public" || a.Access == "link" {
+	if a.Access == "public" || a.Access == "link" || a.Access == "mixed" {
 		if o["host"] == "" {
 			a.Host = ""
 		}
@@ -143,7 +148,7 @@ func (c *client) configure(a *model.App, access string, o options) error {
 // is complete. Failed updates restore the old public files before returning.
 func (c *client) activate(ctx context.Context, old, next model.App) error {
 	var version string
-	if next.Access == "public" {
+	if next.Access == "public" && !next.Paused {
 		version = next.Version
 	}
 	var err error
@@ -158,7 +163,7 @@ func (c *client) activate(ctx context.Context, old, next model.App) error {
 		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
 		defer cancel()
 		var restore string
-		if old.Access == "public" {
+		if old.Access == "public" && !old.Paused {
 			restore = old.Version
 		}
 		if restoreErr := c.syncPublic(cleanup, next.Slug, restore); restoreErr != nil {
@@ -173,22 +178,36 @@ func (c *client) publish(ctx context.Context, b *deploy.Bundle, o options) (mode
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return model.App{}, err
 	}
+	if err == nil && (old.Version == "" || old.Slug != b.Name) {
+		return model.App{}, errReserved
+	}
+	if old.Version != "" && (!c.manages(old) || old.Suspended && !c.admin()) {
+		return model.App{}, errForbidden
+	}
 	a := old
+	if old.Version == "" && c.principal != nil {
+		a.OwnerID = c.principal.ID
+	}
 	a.Slug = b.Name
 	a.Version = time.Now().UTC().Format("20060102T150405") + "-" + rand.Text()[:10]
 	a.Function = ""
 	a.UpdatedAt = time.Now().Unix()
 	if old.Version != "" && b.Access != "" && old.Access != b.Access && o["access"] == "" {
-		return a, errors.New("manifest changes the audience; pass --access to confirm")
+		return a, inputError("manifest changes the audience; pass --access to confirm")
 	}
 	if err := c.configure(&a, b.Access, o); err != nil {
-		return a, err
+		return a, inputError(err.Error())
 	}
 	if a.Access != "public" {
 		for _, f := range b.Files {
 			if len(f.Data) > 4<<20 {
-				return a, fmt.Errorf("%s exceeds the protected gateway limit of 4 MiB", f.Path)
+				return a, inputError("a file exceeds the protected gateway limit of 4 MiB")
 			}
+		}
+	}
+	if old.Version == "" && !c.admin() {
+		if err := c.reserve(ctx, a.Slug); err != nil {
+			return a, err
 		}
 	}
 	if err := c.stage(ctx, b, a); err != nil {
@@ -227,7 +246,7 @@ func (c *client) rollback(ctx context.Context, old model.App, version string) (m
 		}
 		return next, c.record(ctx, next, "rollback", "")
 	}
-	return old, errors.New("no matching release to roll back to")
+	return old, inputError("no matching release to roll back to")
 }
 
 func (c *client) remove(ctx context.Context, a model.App) error {
@@ -259,11 +278,11 @@ type shareLink struct {
 }
 
 func (c *client) share(ctx context.Context, a model.App, o options) (shareLink, error) {
-	if a.Access != "link" && a.Access != "tailnet-link" {
-		return shareLink{}, errors.New("sharing requires an app with link or tailnet-link access")
+	if a.Access != "link" && a.Access != "tailnet-link" && a.Access != "mixed" {
+		return shareLink{}, inputError("sharing requires link, mixed or tailnet-link access")
 	}
 	if a.ExpiresAt != 0 && a.ExpiresAt <= time.Now().Unix() {
-		return shareLink{}, errors.New("app expired")
+		return shareLink{}, inputError("app expired")
 	}
 	exp, err := relativeTime(o["expires"], true)
 	if err != nil {
@@ -273,7 +292,7 @@ func (c *client) share(ctx context.Context, a model.App, o options) (shareLink, 
 	if o["max-uses"] != "" {
 		n, err = strconv.ParseInt(o["max-uses"], 10, 64)
 		if err != nil || n < 1 {
-			return shareLink{}, errors.New("--max-uses must be positive")
+			return shareLink{}, inputError("--max-uses must be positive")
 		}
 	}
 	s, token, err := c.NewShare(ctx, model.Share{Slug: a.Slug, Label: o["label"], Recipient: o["recipient"], ExpiresAt: exp, MaxUses: n})
