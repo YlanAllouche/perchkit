@@ -89,17 +89,27 @@ func run(ctx context.Context) error {
 		serve(ln, ln.FQDN, appHandler(g, ln.FQDN, lc.WhoIs, service, mount, false), false)
 	}
 	if path := os.Getenv("PERCHKIT_MANAGEMENT_PROFILE"); path != "" {
-		// 9443 is tailnet-only, on its own origin. Never bind the private API to Funnel.
-		ln, err := srv.ListenTLS("tcp", ":9443")
+		// Use a dedicated private Service. It must never serve app JavaScript
+		// or accept connections via the node's public Funnel listener.
+		service := os.Getenv("PERCHKIT_MANAGEMENT_SERVICE")
+		if service == "" {
+			service = "perch-admin"
+		}
+		if service == hostname || strings.ContainsAny(service, ".,=/: ") {
+			return errors.New("management requires a separate private Tailscale Service name")
+		}
+		for _, mapping := range strings.Split(services, ",") {
+			name, _, _ := strings.Cut(strings.TrimSpace(mapping), "=")
+			if strings.EqualFold(name, service) {
+				return errors.New("management service conflicts with an app service")
+			}
+		}
+		ln, err := srv.ListenService("svc:"+service, tsnet.ServiceModeTCP{Port: 443, TerminateTLS: true})
 		if err != nil {
 			return err
 		}
 		defer ln.Close()
-		name, err := nodeName(srv)
-		if err != nil {
-			return err
-		}
-		host := name + ":9443"
+		host := ln.FQDN
 		h, err := management(ctx, host, path, lc.WhoIs, lc.Status)
 		if err != nil {
 			return err
