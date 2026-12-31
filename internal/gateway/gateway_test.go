@@ -19,6 +19,7 @@ type fixture struct {
 	sessions     int
 	redeemed     int
 	revoked      bool
+	capped       bool
 	recorded     []model.Event
 	invoked      Request
 	key          string
@@ -43,7 +44,10 @@ func (f *fixture) Session(_ context.Context, slug, secret string) (model.Share, 
 
 const testFragment = "AAECAwQFBgcICQoLDA0ODw"
 
-func (f *fixture) Redeem(_ context.Context, slug, token string) (string, string, error) {
+func (f *fixture) Redeem(_ context.Context, slug, token string, confirmed bool) (string, string, error) {
+	if f.capped && !confirmed {
+		return "", "", store.ErrConfirmationRequired
+	}
 	f.redeemed++
 	if f.revoked || slug != "party" || token != testFragment {
 		return "", "", store.ErrNotFound
@@ -247,5 +251,24 @@ func TestNoTraversal(t *testing.T) {
 		if _, _, _, _, ok := route(p, nil); ok {
 			t.Errorf("accepted %q", p)
 		}
+	}
+}
+
+func TestLimitedInvitationWaitsForConfirmation(t *testing.T) {
+	g, f := mixedSample()
+	f.capped = true
+	r := request("POST", "/party/i")
+	r.Body = `{"token":"` + testFragment + `","confirmed":false}`
+	out := g.ServeMixed(t.Context(), r, nil)
+	if out.StatusCode != http.StatusPreconditionRequired || len(out.Cookies) != 0 || f.redeemed != 0 {
+		t.Fatal("automatic exchange spent a limited use")
+	}
+	if e := f.recorded[len(f.recorded)-1]; e.Kind != "invite" || e.ShareID != "" {
+		t.Fatal("confirmation prompt recorded as a redemption")
+	}
+	r.Body = `{"token":"` + testFragment + `","confirmed":true}`
+	out = g.ServeMixed(t.Context(), r, nil)
+	if out.StatusCode != 204 || len(out.Cookies) != 1 || f.redeemed != 1 {
+		t.Fatal("confirmed exchange did not create a session")
 	}
 }

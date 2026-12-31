@@ -25,7 +25,11 @@ func (f transport) Do(req *http.Request) (*http.Response, error) {
 		return nil, err
 	}
 	body := f(req.Header.Get("X-Amz-Target"), string(b))
-	return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{"Content-Type": []string{"application/x-amz-json-1.0"}}}, nil
+	status := http.StatusOK
+	if strings.HasPrefix(body, `{"__type":`) {
+		status = http.StatusBadRequest
+	}
+	return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{"Content-Type": []string{"application/x-amz-json-1.0"}}}, nil
 }
 func testStore(f transport) *Store {
 	return New(aws.Config{Region: "ca-central-1", Credentials: aws.AnonymousCredentials{}, HTTPClient: f}, "test-table")
@@ -52,7 +56,7 @@ func TestShareDigestAndAtomicSession(t *testing.T) {
 	if raw, err := base64.RawURLEncoding.Strict().DecodeString(token); err != nil || len(raw) != 16 {
 		t.Fatal("expected an unpadded 128-bit URL-safe fragment")
 	}
-	session, shareID, err := s.Redeem(ctx, sh.Slug, token)
+	session, shareID, err := s.Redeem(ctx, sh.Slug, token, true)
 	if err != nil || shareID != sh.ID || len(session) < 20 || strings.Contains(put+txn, token) || strings.Contains(txn, session) {
 		t.Fatalf("bearer token in storage or invalid redemption: %v", err)
 	}
@@ -61,7 +65,7 @@ func TestShareDigestAndAtomicSession(t *testing.T) {
 			t.Errorf("missing field %q", v)
 		}
 	}
-	for _, v := range []string{digest(session), "SESSIONS#party", "maxUses", "expiresAt", "revoked", "ConditionExpression"} {
+	for _, v := range []string{digest(session), "SESSIONS#party", "OR #uses", "expiresAt", "revoked", "ConditionExpression"} {
 		if !strings.Contains(txn, v) {
 			t.Errorf("missing exchange check %q", v)
 		}
@@ -79,7 +83,7 @@ func TestRejectInvalidInvitation(t *testing.T) {
 		return "{}"
 	})
 	for _, token := range []string{"", "short", "id.secret-at-least-twenty", "g_" + digest("secret"), strings.Repeat("!", 22), strings.Repeat("A", 21) + "B"} {
-		if _, id, err := s.Redeem(t.Context(), "party", token); !errors.Is(err, ErrNotFound) || id != "" {
+		if _, id, err := s.Redeem(t.Context(), "party", token, false); !errors.Is(err, ErrNotFound) || id != "" {
 			t.Fatal("accepted malformed fragment or public grant ID")
 		}
 	}
@@ -145,5 +149,38 @@ func TestCreatorGrant(t *testing.T) {
 		if ok != tc.allowed || (err != nil) != tc.invalid {
 			t.Fatal(tc.row, ok, err)
 		}
+	}
+}
+
+func TestAutomaticRedemptionRequiresUnlimitedUses(t *testing.T) {
+	const token = "AAECAwQFBgcICQoLDA0ODw"
+	for _, tc := range []struct {
+		name string
+		item string
+		want error
+	}{
+		{"unlimited", "", nil},
+		{"limited", `{"maxUses":{"N":"2"},"uses":{"N":"1"}}`, ErrConfirmationRequired},
+		{"exhausted", `{"maxUses":{"N":"1"},"uses":{"N":"1"}}`, ErrNotFound},
+		{"expired", `{"maxUses":{"N":"1"},"expiresAt":{"N":"1"}}`, ErrNotFound},
+		{"revoked", `{"maxUses":{"N":"1"},"revoked":{"BOOL":true}}`, ErrNotFound},
+		{"missing", `null`, ErrNotFound},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := testStore(func(op, body string) string {
+				if !strings.HasSuffix(op, ".TransactWriteItems") || !strings.Contains(body, "AND maxUses = :zero") ||
+					strings.Contains(body, "OR #uses") || !strings.Contains(body, `"ReturnValuesOnConditionCheckFailure":"ALL_OLD"`) {
+					t.Fatal("automatic exchange must atomically require an unlimited grant")
+				}
+				if tc.item == "" {
+					return "{}"
+				}
+				return `{"__type":"TransactionCanceledException","CancellationReasons":[{"Code":"ConditionalCheckFailed","Item":` + tc.item + `},{"Code":"None"}]}`
+			})
+			session, id, err := s.Redeem(t.Context(), "party", token, false)
+			if !errors.Is(err, tc.want) || (err != nil && (session != "" || id != "")) {
+				t.Fatalf("unexpected redemption result: %v", err)
+			}
+		})
 	}
 }
