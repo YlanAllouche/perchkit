@@ -2,11 +2,13 @@
 
 > Deploy prebuilt sites and optional Lambda APIs to AWS with one CLI. Use Tailscale Funnel for public pages and invitation links, or CloudFront without Funnel. Private apps use private Tailscale nodes.
 
-Run `perchkit --version` and `perchkit help` first. The CLI supports a local AWS operator profile as well as `perchkit connect HOST`, `perchkit whoami` and optional `--access mixed`. Use the operator-supplied private Tailscale management address, such as `admin.example.ts.net`. The gateway uses operator IAM so creators need no AWS credentials.
+Read the optional private `NODES.md` beside the active profile for local routing conventions. Keep it out of deployments. Run `perchkit --version` and `perchkit help` first. The CLI supports a local AWS operator profile as well as `perchkit connect HOST`, `perchkit whoami` and optional `--access mixed`. Use the operator-supplied private Tailscale management address, such as `admin.example.ts.net`. The gateway uses operator IAM so creators need no AWS credentials.
 
 New operator deployments default to public unless overridden. Delegated creators default to private (`me`). A manifest or explicit flag can select a different audience. Check `perchkit status SLUG --json` before updating. Keep existing access unless asked to change it.
 
 Report the base address, audience and identity source separately. Mixed apps are public and can recognize a Tailscale account, an invitation or both. Prefer a shared path for trusted low-risk artifacts. Recommend a separate hostname for sensitive data, privileged actions or scripts from other publishers. Paths on one origin can access each other’s APIs in the visitor’s browser. Check [hostname guidance](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/skills/perchkit/SKILL.md#choose-a-shared-path-or-a-separate-hostname) before promising isolation.
+
+An admin can choose a preconfigured Funnel node with `--host events`. Paths on that node still share an origin. For an RSVP with a private guest list, use the Birthday starter. Verify the app has a data role before its first deploy. Keep all private details behind organizer checks in Lambda.
 
 Inspect trusted builds with `perchkit deploy PATH --no-build --dry-run --json` after building locally. A dry run lists the bundle without uploading or serving it. Use app-relative links and API requests. Never publish credentials or invitation secrets.
 
