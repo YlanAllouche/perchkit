@@ -84,7 +84,7 @@ perchkit deploy review.html --access link
 perchkit share review --expires 7d
 ```
 
-Send the secret URL privately. Anyone with a forwarded copy can use it. A preview uses no sessions. Confirming the invitation starts a session of up to 12 hours. See [expiry, revocation and reply limits](docs/access.md#what-expires).
+Send the secret URL privately. Anyone with a forwarded copy can use it. The link opens the app directly and starts a session of up to 12 hours. Links with a session limit ask guests to confirm first. See [expiry, revocation and reply limits](docs/access.md#what-expires).
 
 ### Add an API or save answers
 
