@@ -1,5 +1,7 @@
 # Perchkit · platform design and decision record
 
+> This is the initial plan. For current behavior and limits, start with [request paths](architecture.md), [storage](s3.md) and [operator access](dashboard.md).
+
 Draft for implementation · 2026-12-30 · Accepted direction · tracking implementation separately
 
 ## First-use contract

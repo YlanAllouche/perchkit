@@ -54,7 +54,7 @@ The direct S3 path uses CloudFront origin access control. HTTP API Gateway has a
 Build with `make tailnet`. Choose a persistent host, enable Tailscale HTTPS, define a Tailscale Service for TCP 443 and authorize the tagged service host. Scope grant policies to intended clients. Set these variables on the host using a private environment file or equivalent.
 
 ```sh
-export PERCHKIT_SERVICES=apps,finance=ledger
+export PERCHKIT_SERVICES=perch,finance=ledger
 export PERCHKIT_OWNERS=alice@example.org
 export TS_STATE_DIR="$HOME/.local/state/perchkit"
 export AWS_REGION=ca-central-1
@@ -64,7 +64,7 @@ export BUCKET_NAME="$(jq -r .bucket profile.json)"
 ./bin/perchkit-tailnet
 ```
 
-Supply a single-use tagged TS_AUTHKEY from a secret store for enrollment. Protect and persist TS_STATE_DIR. Remove the auth key after the first login. Use a narrowly scoped gateway identity with the permissions in the gateway policy when deploying a separate host. Add tailnetUrl to the local JSON profile, for example https://apps.example-tailnet.ts.net. Map tagged owners by stable node ID. A service's name can appear in certificate transparency logs. Hosts are not provisioned by the CLI.
+Supply a single-use tagged TS_AUTHKEY from a secret store for enrollment. Protect and persist TS_STATE_DIR. Remove the auth key after the first login. Use a narrowly scoped gateway identity with the permissions in the gateway policy when deploying a separate host. Add tailnetUrl to the local JSON profile, for example https://perch.example-tailnet.ts.net. Map tagged owners by stable node ID. A service's name can appear in certificate transparency logs. Hosts are not provisioned by the CLI.
 
 ## Verification and upkeep
 
