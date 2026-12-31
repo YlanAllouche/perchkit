@@ -1,5 +1,8 @@
 export interface App {
   slug: string
+  ownerId?: string
+  paused?: boolean
+  suspended?: boolean
   version: string
   access: string
   url: string
@@ -34,4 +37,14 @@ export interface Grant {
   expiresAt: number
   createdAt: number
   revoked: boolean
+}
+
+export interface User {
+  id: string
+  login: string
+  displayName: string
+  profilePicUrl: string
+  admin: boolean
+  canCreate: boolean
+  disabled: boolean
 }
