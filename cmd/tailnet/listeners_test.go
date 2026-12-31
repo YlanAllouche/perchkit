@@ -53,3 +53,50 @@ func TestSameAddressDifferentListeners(t *testing.T) {
 		t.Fatal("wrong host or port accepted")
 	}
 }
+
+func TestNodeRoles(t *testing.T) {
+	base := listenerConfig{node: "perch", state: "state", mode: "private"}
+	for _, mode := range []string{"private", "management", "funnel"} {
+		c := base
+		c.mode = mode
+		if mode == "management" {
+			c.profile = "profile.json"
+		}
+		if mode == "funnel" {
+			c.funnel = "on"
+		}
+		if err := c.validate(); err != nil {
+			t.Fatal(err)
+		}
+		if !c.matches("perch.tail.ts.net") || c.matches("perch-1.tail.ts.net") {
+			t.Fatal("hostname check")
+		}
+		c.services = "perch"
+		if c.validate() == nil {
+			t.Fatal("allowed service on dedicated node")
+		}
+		c.services = ""
+		c.funnel, c.profile = "on", "profile.json"
+		if c.validate() == nil {
+			t.Fatal("allowed management on public node")
+		}
+	}
+	for _, c := range []listenerConfig{
+		{mode: "private", node: "perch"},
+		{mode: "private", node: "perch", state: "state", mount: "../app"},
+		{mode: "management", node: "perch", state: "state"},
+		{mode: "funnel", node: "perch", state: "state"},
+		{mode: "unknown", node: "perch", state: "state"},
+	} {
+		if c.validate() == nil {
+			t.Fatalf("accepted invalid config %+v", c)
+		}
+	}
+	base.mount = "notes"
+	if base.validate() != nil {
+		t.Fatal("private mount rejected")
+	}
+	if (listenerConfig{services: "perch,finance=ledger", profile: "profile.json", funnel: "on"}).validate() != nil {
+		t.Fatal("legacy configuration rejected")
+	}
+}
