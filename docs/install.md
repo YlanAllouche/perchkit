@@ -1,20 +1,20 @@
 # Install Perchkit
 
-The CLI includes the dashboard. You can inspect deployment files locally without an AWS account. Publishing requires a configured [platform](setup.md) and an operator identity. Installing the CLI does not create cloud resources or change your shell profile.
+The CLI includes the dashboard. You can inspect deployment files locally without an AWS account. Publishing requires a configured [platform](setup.md) and either an operator identity or a [private gateway connection](management.md). Installing the CLI does not create cloud resources or change your shell profile.
 
 ## Linux and macOS
 
 On x86-64 and ARM64, download the installer and inspect it before running it.
 
 ```sh
-curl -fsSLo install-perchkit.sh https://raw.githubusercontent.com/YlanAllouche/perchkit/v0.1.0/install.sh
+curl -fsSLo install-perchkit.sh https://raw.githubusercontent.com/YlanAllouche/perchkit/v0.2.0/install.sh
 cat install-perchkit.sh
 sh install-perchkit.sh
 export PATH="$HOME/.local/bin:$PATH"
 perchkit --version
 ```
 
-The installer uses curl and either sha256sum or shasum. It checks the binary against SHA256SUMS from the same [GitHub release](https://github.com/YlanAllouche/perchkit/releases/tag/v0.1.0) before replacing an existing CLI. This detects corrupt downloads. You still trust the publisher and GitHub. Set `PERCHKIT_INSTALL_DIR` to choose a different directory. No sudo is needed. To uninstall, remove the binary from that directory. Your profile and deployments remain.
+The installer uses curl and either sha256sum or shasum. It checks the binary against SHA256SUMS from the same [GitHub release](https://github.com/YlanAllouche/perchkit/releases/tag/v0.2.0) before replacing an existing CLI. This detects corrupt downloads. You still trust the publisher and GitHub. Set `PERCHKIT_INSTALL_DIR` to choose a different directory. No sudo is needed. To uninstall, remove the binary from that directory. Your profile and deployments remain.
 
 For a manual install, download the matching binary and SHA256SUMS from the release. Verify the file, then install it as `perchkit` in a directory on your PATH. From source, run `make cli` to build `bin/perchkit` with the web UI embedded. A plain Go build from a fresh checkout omits the UI.
 
@@ -38,7 +38,16 @@ An empty access field uses the configured default for a new app. A build command
 
 ## Publish
 
-If you manage a new platform, start with [operator setup](setup.md). If a platform already exists, obtain its profile privately and sign in with the configured AWS identity. Only trusted operators should have this role. If you have a profile file, install it and check your connection.
+**Creators** can publish without installing the AWS CLI or creating an AWS account. On a personal Tailscale device, connect to the private address supplied by your administrator. See [creator access](management.md) if you already use an operator profile.
+
+```sh
+perchkit connect gateway.example.ts.net:9443
+perchkit whoami
+```
+
+Once your administrator grants access, you can deploy. Your new apps default to private. Use `--access public` to publish to the internet.
+
+**Operators** can use AWS directly. If you manage a new platform, start with [operator setup](setup.md). If a platform already exists, obtain its profile privately and sign in with the configured AWS identity. Only trusted operators should have this role. If you have a profile file, install it and check your connection.
 
 ```sh
 perchkit init --config-file profile.json
