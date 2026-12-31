@@ -29,6 +29,41 @@ Public delivery uses managed services without an always-on application server. S
 
 The Go CLI builds locally, stages a version in [S3](s3.md), publishes a Lambda version when needed and updates the current app in DynamoDB. Public apps also get a copy under the public prefix. Rollback selects retained files and code while preserving current access and app data. The dashboard reads through the same CLI using the local operator identity.
 
+## From source to runtime
+
+The CLI, the dashboard and a deployed app have separate build steps. For example, the [clock page](../examples/clock/public/index.html) runs JavaScript in the visitor’s browser. Its [TypeScript API](../examples/clock/api/index.ts) becomes a separate JavaScript file that runs in Lambda.
+
+![Source files, build steps and destinations for Terraform, CloudFront, the dashboard, the CLI, the two Go gateways and a deployed app. The links below follow each row.](images/source-to-runtime.svg)
+
+### Infrastructure as code (IaC)
+
+[Terraform configuration](../infra/terraform/main.tf) in HCL describes shared AWS resources. During [operator setup](setup.md), Terraform provisions those resources and installs the compiled gateway. The JavaScript files beside the Terraform files run at the edge. [CloudFront](../infra/terraform/cdn.tf) runs [routing.js](../infra/terraform/routing.js) on public file requests and optionally [navigation.js](../infra/terraform/navigation.js) on responses to record page visits.
+
+### Building Perchkit
+
+The [Makefile](../Makefile) compiles three Go commands for different machines.
+
+| Build | Output | Where it runs |
+| --- | --- | --- |
+| [`make cli`](../cmd/perchkit/main.go) | `bin/perchkit`, including the dashboard | The operator runs the CLI locally. [`perchkit dashboard`](../internal/dashboard/server.go) serves the embedded web files on loopback. |
+| [`make gateway`](../cmd/gateway/main.go) | Linux ARM64 `bootstrap` inside `bin/gateway.zip` | The gateway Lambda handles internet invitations and API requests. |
+| [`make tailnet`](../cmd/tailnet/main.go) | `bin/perchkit-tailnet` | An online Tailscale host handles private requests using the same [Go access checks](../internal/gateway/gateway.go). |
+
+Before Go compiles the CLI, [the dashboard build](../dashboard/package.json) type-checks the React code with `tsc --noEmit`. [Vite](../dashboard/vite.config.ts) writes HTML, JavaScript and CSS to `internal/dashboard/dist`. Go embeds those files in the binary, and the operator’s browser runs the JavaScript. The packaged CLI needs no local Node.js process to serve the dashboard.
+
+### Deploying an app
+
+The [CLI](../internal/deploy/build.go) reads `perchkit.json` if present and runs any configured build locally. Two kinds of output can ship together.
+
+- **Web files** come from the selected output directory. The visitor’s browser renders the HTML and CSS and runs the client JavaScript.
+- **Optional API code** starts at `api/index.ts`, `api/index.js` or `api/index.mjs` by default. The CLI uses esbuild to bundle it as CommonJS, zips `index.js` and [publishes a version](../internal/cli/aws.go) of the app Lambda. Node.js runs `index.handler` when the gateway invokes it.
+
+A dry run still prepares these outputs locally. It stops before upload. Use `--no-build` to skip a project’s build command.
+
+### Development tools
+
+The [release script](../scripts/package.sh) packages CLI binaries. [GitHub Actions](../.github/workflows/verify.yml) runs build checks and tests. The [Python invitation check](../scripts/check-invitation.py) is a separate integration test that creates and revokes a real grant on a test deployment. These tools stay outside the app bundle.
+
 ## Source map
 
 | Question | Start here |
@@ -39,4 +74,4 @@ The Go CLI builds locally, stages a version in [S3](s3.md), publishes a Lambda v
 | How does the dashboard sign in? | [Local server](../internal/dashboard/server.go) and [operator guide](dashboard.md) |
 | Why this stack? | [Original design decisions and goals](design.md) |
 
-Regenerate both diagrams with `node scripts/architecture.mts` using Node 24. The [generator](../scripts/architecture.mts) contains all labels, shapes and colors.
+Regenerate the three diagrams on this page with `node scripts/architecture.mts` using Node 24. The [generator](../scripts/architecture.mts) contains all labels, shapes and colors.
