@@ -12,6 +12,8 @@ import (
 
 func mixedSample() (*Gateway, *fixture) {
 	g, f := sample("mixed")
+	g.FunnelHost = "example.com"
+	f.app.Funnel = true
 	g.SubjectKey = []byte(strings.Repeat("k", 32))
 	g.Organizers = map[string][]string{"party": {"42"}}
 	f.app.URL = "https://example.com/party/"
@@ -55,6 +57,7 @@ func TestMixedListenerIsExplicit(t *testing.T) {
 		t.Fatal("expired mixed app accessible")
 	}
 	f.app.ExpiresAt = 0
+	f.app.Funnel = false
 	open := request("POST", "/party/i")
 	for _, mode := range []string{"public", "link", "me", "team", "tailnet", "tailnet-link", "unknown"} {
 		f.app.Access = mode

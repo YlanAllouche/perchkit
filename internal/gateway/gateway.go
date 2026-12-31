@@ -33,6 +33,7 @@ type Backend interface {
 	Invoke(context.Context, string, Request) (Response, error)
 }
 type Gateway struct {
+	FunnelHost       string // verified local tsnet DNS name, never a request header
 	Repo             Repository
 	Backend          Backend
 	Secret           string
@@ -62,7 +63,7 @@ func (g *Gateway) allowed(a model.App, id *Identity, shared, mixed bool) bool {
 		return false
 	}
 	if mixed {
-		return a.Host == "" && !shared && (a.Access == "mixed" || a.Funnel && (a.Access == "public" || a.Access == "link"))
+		return !shared && (a.Access == "mixed" || a.Access == "public" || a.Access == "link")
 	}
 	if a.Funnel {
 		return false
@@ -169,6 +170,11 @@ func (g *Gateway) serve(ctx context.Context, r Request, id *Identity, mixed bool
 		return fail(err)
 	}
 	if a.Slug != slug {
+		return status(404)
+	}
+	// Reject a different node's routes before tracking visits or redeeming links.
+	if mixed && (!a.Funnel || g.FunnelHost == "" || a.URL != "https://"+g.FunnelHost+"/"+slug+"/" ||
+		a.Host != "" && !strings.HasPrefix(g.FunnelHost, a.Host+".")) {
 		return status(404)
 	}
 	invites := a.Access == "link" || a.Access == "tailnet-link" || a.Access == "mixed"

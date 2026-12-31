@@ -150,6 +150,7 @@ func TestManagementLifecycle(t *testing.T) {
 		t.Fatalf("bad app: %+v", app)
 	}
 	run("", "deploy", site, "--access", "mixed")
+	run("403", "access", "app", "--access", "mixed", "--host", "events")
 	if !strings.Contains(run("", "status", "app"), "https://gateway.example.ts.net/app/") {
 		t.Fatal("wrong mixed URL")
 	}

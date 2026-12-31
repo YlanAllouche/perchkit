@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -46,22 +47,37 @@ func (c *client) lock(ctx context.Context, slug string) (func() error, error) {
 	}, nil
 }
 
+func (p profile) defaultFunnelHost() string {
+	u, err := url.Parse(p.MixedURL)
+	if err != nil {
+		return ""
+	}
+	label, _, _ := strings.Cut(u.Hostname(), ".")
+	return label
+}
+
+func (p profile) funnelHost(host string) bool {
+	return p.MixedURL != "" && deploy.ValidSlug(host) && (host == p.defaultFunnelHost() || slices.Contains(p.FunnelHosts, host))
+}
+
 func (p profile) location(a model.App) (string, error) {
 	switch a.Access {
-	case "mixed":
-		if p.MixedURL == "" || a.Host != "" {
-			return "", errors.New("mixed requires a configured mixedUrl and no dedicated host")
-		}
-		return p.MixedURL + "/" + a.Slug + "/", nil
-	case "public", "link":
-		if p.URL == "" && p.MixedURL == "" {
-			return "", errors.New("profile requires a public url")
-		}
+	case "mixed", "public", "link":
 		if a.Host != "" {
-			return "", errors.New("dedicated hosts are available only for tailnet apps")
+			_, suffix, ok := strings.Cut(p.MixedURL, ".")
+			if !ok || !p.funnelHost(a.Host) {
+				return "", errors.New("--host must name a configured Funnel node")
+			}
+			return "https://" + a.Host + "." + suffix + "/" + a.Slug + "/", nil
 		}
 		if p.MixedURL != "" {
 			return p.MixedURL + "/" + a.Slug + "/", nil
+		}
+		if a.Access == "mixed" {
+			return "", errors.New("mixed requires a configured mixedUrl")
+		}
+		if p.URL == "" {
+			return "", errors.New("profile requires a public url")
 		}
 		if a.Access == "link" {
 			return p.URL + "/s/" + a.Slug + "/", nil
@@ -83,8 +99,8 @@ func (p profile) location(a model.App) (string, error) {
 				return "", err
 			}
 			_, domain, ok := strings.Cut(u.Hostname(), ".")
-			if !ok || !deploy.ValidSlug(a.Host) {
-				return "", errors.New("dedicated host requires --host slug and a full tailnetUrl")
+			if !ok || !deploy.ValidSlug(a.Host) || p.funnelHost(a.Host) {
+				return "", errors.New("dedicated host requires a private node name and a full tailnetUrl")
 			}
 			return "https://" + a.Host + "." + domain + "/", nil
 		}
@@ -101,13 +117,15 @@ func (c *client) configure(a *model.App, access string, o options) error {
 	if a.Access == "" {
 		a.Access = c.DefaultAccess
 	}
+	// Preserve the node on updates within the same audience family.
+	internet := a.Access == "public" || a.Access == "link" || a.Access == "mixed"
 	if o["host"] != "" {
 		a.Host = o["host"]
-	}
-	if a.Access == "public" || a.Access == "link" || a.Access == "mixed" {
-		if o["host"] == "" {
+		if internet && a.Host == c.defaultFunnelHost() {
 			a.Host = ""
 		}
+	} else if internet != a.Funnel {
+		a.Host = ""
 	}
 	if o["allow"] != "" {
 		if a.Access != "team" {
@@ -134,7 +152,7 @@ func (c *client) configure(a *model.App, access string, o options) error {
 		a.ExpiresAt = t
 	}
 	// Delivery route and visitor audience are independent.
-	a.Funnel = c.MixedURL != "" && (a.Access == "public" || a.Access == "link" || a.Access == "mixed")
+	a.Funnel = c.MixedURL != "" && internet
 	if cloudFrontFiles(*a) {
 		if o["spa"] != "" {
 			return errors.New("SPA fallback requires gateway access, use a hash router for a public static build")

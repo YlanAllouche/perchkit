@@ -15,6 +15,7 @@ import (
 type profile struct {
 	ManagementURL  string            `json:"managementUrl,omitempty"`
 	MixedURL       string            `json:"mixedUrl,omitempty"`
+	FunnelHosts    []string          `json:"funnelHosts,omitempty"`
 	BudgetName     string            `json:"budgetName,omitempty"`
 	NavigationLogs string            `json:"navigationLogs"`
 	Region         string            `json:"region"`
