@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Northbound · A field journal</title>
+    <link rel="stylesheet" href="./journal.css">
+    <script type="module" src="./journal.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="masthead">
+        <b>Northbound</b>
+        <button id="write" hidden>+ New article</button>
+      </div>
+      <p>A field journal from the lakeshore</p>
+      <svg viewBox="0 0 720 168" aria-hidden="true" fill="#535c4b">
+        <defs>
+          <path id="pine" d="M0 0l-14 35 7-3-16 28 10-4-18 29 26-5v18H5V80l25 5-17-29 10 4-16-28 7 3Z"/>
+        </defs>
+        <path fill="#f2e6cf" d="M0 0h720v168H0Z"/>
+        <circle fill="#dc6647" cx="490" cy="69" r="51"/>
+        <path fill="#c6baa1" d="M0 70 76 42 188 80 246 57 293 67 355 44 496 99 629 50 720 69V168H0Z"/>
+        <path fill="#828d7b" d="M0 48 78 63 171 94 291 79 433 107 502 104 635 76 720 50V168H0Z"/>
+        <path fill="#e7e0c7" d="M0 103H720V168H0Z"/>
+        <path fill="#f3b476" d="M452 108h82l-21 3h-56Zm-13 10h77l-29 3h-49Zm39 10h68l-20 2h-56Zm-32 12h84l-66 4Z"/>
+        <path d="M0 81Q160 96 231 126l111 12-163 5-68 25H0ZM720 85Q676 96 599 129L535 149l80 5-13 14h118Z"/>
+        <use href="#pine" transform="translate(48 5)scale(1.2)"/>
+        <use href="#pine" transform="translate(92 40)scale(.85)"/>
+        <use href="#pine" transform="translate(148 72)scale(.55)"/>
+        <use href="#pine" transform="translate(691 14)scale(1.25)"/>
+        <use href="#pine" transform="translate(656 54)scale(.8)"/>
+        <path fill="none" stroke="#283b2c" stroke-width="2.4" d="M302 24q9-3 17 7 5-10 17-10m38 12q7-2 13 5 4-8 13-8"/>
+      </svg>
+    </header>
+    <main>
+      <form hidden>
+        <label>Title<input name="title" required maxlength="120" pattern=".*\S.*"></label>
+        <label>Article<textarea name="body" required rows="8" maxlength="8000"></textarea></label>
+        <button>Publish for everyone</button>
+      </form>
+      <p role="status">Loading articles…</p>
+      <section aria-label="Journal entries"></section>
+      <button id="more" hidden>Older articles ↓</button>
+      <button id="retry" hidden>Try again</button>
+    </main>
+  </body>
+</html>

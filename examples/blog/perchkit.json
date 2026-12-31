@@ -1,0 +1,5 @@
+{
+  "access": "mixed",
+  "output": "public",
+  "api": "api/index.mjs"
+}

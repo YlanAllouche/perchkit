@@ -1,0 +1,16 @@
+body { margin: 2rem auto 5rem; width: min(90%, 48rem); background: #fcf8ef; color: #273c32; font: 1.2rem/1.65 Georgia, serif; }
+.masthead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; border-top: 3px solid; padding-top: 1rem; }
+b { font-size: clamp(2.6rem, 10vw, 5.5rem); letter-spacing: -.055em; line-height: 1; }
+header p { font-style: italic; margin: .5rem 0 1.35rem; }
+svg { display: block; width: 100%; }
+main { margin: 2.4rem auto; max-width: 38rem; }
+article { border-bottom: 1px solid #c7c6b3; padding: 0 0 1.4rem; margin-bottom: 2rem; overflow-wrap: anywhere; }
+article p { white-space: pre-wrap; margin: 0; }
+h2 { font-size: clamp(2rem, 6vw, 2.65rem); letter-spacing: -.035em; line-height: 1.12; margin: .4em 0; }
+time, label, button, [role=status] { font: 600 .95rem/1.4 system-ui, sans-serif; }
+time { color: #9e452b; }
+button { color: #fff; border: none; background: #284935; cursor: pointer; padding: .75em 1.1em; border-radius: .4em; }
+button:hover { background: #9e452b; }
+button:disabled { opacity: .6; }
+form { margin-bottom: 2rem; }
+input, textarea { display: block; border: 1px solid #7a8272; background: #fffefa; color: inherit; border-radius: .25em; width: 100%; box-sizing: border-box; margin: .4rem 0 1.25rem; font: 1.15rem/1.5 Georgia, serif; padding: .7rem; }
