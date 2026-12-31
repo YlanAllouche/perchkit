@@ -3,10 +3,10 @@
 set -eu
 
 main() {
-  version=${PERCHKIT_VERSION:-v0.2.0}
+  version=${PERCHKIT_VERSION:-v0.3.0}
   dest=${PERCHKIT_INSTALL_DIR:-"$HOME/.local/bin"}
   case "$version" in
-    *[!v0-9.]*|'') echo 'Expected a version like v0.2.0' >&2; exit 2 ;;
+    *[!v0-9.]*|'') echo 'Expected a version like v0.3.0' >&2; exit 2 ;;
   esac
   printf '%s\n' "$version" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || exit 2
   case "$(uname -s)" in

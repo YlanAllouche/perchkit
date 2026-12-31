@@ -24,7 +24,7 @@ Use a local AWS operator profile or [connect over Tailscale](#connect-over-tails
 On Linux or macOS, download and run the [installer](docs/install.md).
 
 ```sh
-curl -fsSLo install-perchkit.sh https://raw.githubusercontent.com/YlanAllouche/perchkit/v0.2.0/install.sh
+curl -fsSLo install-perchkit.sh https://raw.githubusercontent.com/YlanAllouche/perchkit/v0.3.0/install.sh
 sh install-perchkit.sh
 export PATH="$HOME/.local/bin:$PATH"
 ```
