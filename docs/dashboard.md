@@ -69,7 +69,7 @@ Rollback selects older files and code while preserving today’s access rules an
 
 Administrators use **People → Add from Tailscale** to register a member with a personal device visible to the gateway. Adding someone leaves publishing disabled until an administrator grants creator access.
 
-- **Grant creator access** allows new apps. Review the shared-origin acknowledgement with the publisher first.
+- **Grant creator access** allows new apps. It also grants in-app organizer privileges in [mixed apps configured for creators](setup.md#let-creators-organize-one-mixed-app). Review the shared-origin acknowledgement with the publisher first.
 - **Revoke creator access** stops new apps. Existing ownership remains.
 - **Disable** blocks management, including existing apps. Published content stays online. **Enable** restores any permissions still assigned.
 - **Transfer** gives an enabled creator or administrator control of an app. The new owner can deploy code that accesses the app’s records.

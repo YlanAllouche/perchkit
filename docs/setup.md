@@ -104,6 +104,12 @@ export PERCHKIT_ORGANIZERS='{"blog":["12345"],"birthday":["12345"]}'
 
 Restart the gateway. With `mixedUrl` configured, public, invitation-only and mixed apps use the node’s HTTPS port 443 at `/name/`. Only mixed apps receive a Tailscale subject. Deploy the updated AWS gateway Lambda and Tailscale gateway before upgrading the CLI. To move an existing CloudFront app, reapply its audience with `perchkit access NAME --access public` or `--access link`. Check that files fit the 4 MiB gateway limit first. This retires the old route. Redistribute invitation links using the new base address and original fragment, or issue fresh grants. Without `mixedUrl`, public and invitation apps continue to use CloudFront. The listener for internet visitors accepts Funnel connections only. A separate listener accepts direct tailnet peers and resolves them with WhoIs. Both use the same URL. Use verified numeric IDs in the optional organizer map. App owners also have organizer access on direct personal connections. Verify the anonymous path from outside the tailnet and check authorization on the actual API, including a rejected write. Keep management on its separate private node.
 
+### Let creators organize one mixed app
+
+To give every enabled account with a creator grant the organizer role in one app, add `"creators"` to that app’s `PERCHKIT_ORGANIZERS` list on its Funnel node. Preserve existing entries when editing the map. For example, use `{"dinner":["creators"],"blog":["12345"]}` and restart that node. Use only numeric IDs when the organizer list should stay fixed.
+
+This includes future creators. They must connect directly from a personal Tailscale device. The gateway checks the current creator grant on viewer and API requests. It needs DynamoDB `GetItem` access to the `MANAGEMENT_USERS` partition on this node. App Lambdas still receive only the resulting organizer role. The owner and explicitly named organizers retain their independent access. A creator grant alone gives no management rights over someone else’s app.
+
 ### Add a second Funnel hostname
 
 To keep event apps separate from a blog, enroll another node using the Funnel settings above. Give it a different name such as `events`, distinct persistent node state, and its own Funnel permission. Use the same app registry and subject key to preserve visitor IDs across moves. Configure the required organizers on the destination. Keep each node’s own Tailscale state private.

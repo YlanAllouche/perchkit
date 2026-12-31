@@ -57,6 +57,8 @@ perchkit users --json
 perchkit grant 12345 --trust-shared-origin
 ```
 
+A creator grant also enables in-app organizer access on [mixed apps that opt in](setup.md#let-creators-organize-one-mixed-app). Review those apps before granting access. Revoking or disabling the grant ends that source of organizer access on the next request.
+
 - `revoke-creator 12345` stops new app creation. Existing ownership stays in place.
 - `disable-user 12345` blocks management of existing apps too. Their published content stays online. `enable-user 12345` restores earlier grants unless separately revoked.
 - `transfer notes --id 67890` gives a known, enabled creator or administrator control of that app, including its releases, grants and data through its code. Review the recipient carefully.
