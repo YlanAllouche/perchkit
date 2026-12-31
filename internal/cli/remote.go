@@ -21,8 +21,8 @@ func managementOrigin(host string) (string, error) {
 		host = "https://" + host
 	}
 	u, err := url.Parse(host)
-	if err != nil || u.Scheme != "https" || u.User != nil || !strings.HasSuffix(u.Hostname(), ".ts.net") || u.Path != "" && u.Path != "/" || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || (u.Port() != "" && u.Port() != "443" && u.Port() != "9443") {
-		return "", errors.New("use a private .ts.net HTTPS hostname (port 443 or 9443)")
+	if err != nil || u.Scheme != "https" || u.User != nil || !strings.HasSuffix(u.Hostname(), ".ts.net") || u.Path != "" && u.Path != "/" || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || (u.Port() != "" && u.Port() != "443") {
+		return "", errors.New("use a private .ts.net HTTPS hostname (port 443)")
 	}
 	return "https://" + u.Host, nil
 }

@@ -7,7 +7,7 @@ import (
 )
 
 func TestManagementOrigin(t *testing.T) {
-	const host = "apps.example.ts.net:9443"
+	const host = "admin.example.ts.net"
 	api := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) })
 	h := hosted(host, api, http.NotFoundHandler())
 	for _, tt := range []struct {

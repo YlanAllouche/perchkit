@@ -107,7 +107,7 @@ func TestManagementLifecycle(t *testing.T) {
 	old := remoteHTTP
 	t.Cleanup(func() { remoteHTTP = old })
 	remoteHTTP = &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
-		if r.URL.Host != "manage.example.ts.net:9443" {
+		if r.URL.Host != "manage.example.ts.net" {
 			t.Fatal("unexpected management endpoint")
 		}
 		w := httptest.NewRecorder()
@@ -130,7 +130,7 @@ func TestManagementLifecycle(t *testing.T) {
 		}
 		return result.String()
 	}
-	run("", "connect", "manage.example.ts.net:9443")
+	run("", "connect", "manage.example.ts.net")
 	if strings.Contains(run("", "whoami"), `"canCreate":true`) {
 		t.Fatal("granted on discovery")
 	}
