@@ -6,6 +6,8 @@ Run `perchkit --version` and `perchkit help` first. The CLI supports a local AWS
 
 New operator deployments default to public unless overridden. Delegated creators default to private (`me`). A manifest or explicit flag can select a different audience. Check `perchkit status SLUG --json` before updating. Keep existing access unless asked to change it.
 
+Choose audience and hostname separately. Prefer a shared path for trusted low-risk artifacts. Recommend a separate hostname for sensitive data, privileged actions or scripts from other publishers. Paths on one origin can access each other’s APIs in the visitor’s browser. Check [hostname guidance](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/skills/perchkit/SKILL.md#choose-a-shared-path-or-a-separate-hostname) before promising isolation.
+
 Inspect trusted builds with `perchkit deploy PATH --no-build --dry-run --json` after building locally. A dry run lists the bundle without uploading or serving it. Use app-relative links and API requests. Never publish credentials or invitation secrets.
 
 ## Start here

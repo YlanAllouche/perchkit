@@ -32,7 +32,17 @@ New apps default to **public** for standard AWS operators and **me** for delegat
 | Allowed peers with an invitation | `--access tailnet-link` |
 | Direct Tailscale visitors and internet guests | `--access mixed` with opt-in Funnel |
 
-Private apps use `/SLUG/` on a shared host or `/` with `--host SERVICE` on a preconfigured dedicated Tailscale Service. Only admins can set `--host` through management. When mixedUrl is configured, public, link and mixed apps use the shared Funnel hostname at `/SLUG/`. Otherwise public and link apps use CloudFront. Use the returned URL. Their files are public. Share a browser origin only among mutually trusted publishers.
+## Choose a shared path or a separate hostname
+
+Decide who can visit first. Then consider what a script on another path of the same hostname could do in a visitor’s browser. Apps at `/blog/` and `/birthday/` on the same HTTPS origin share browser storage and can make same-origin requests to each other. A cross-site scripting (XSS) bug, embedded script or compromised dependency in either app could read the other app’s API responses or act with a visitor’s permissions, even when both apps are yours. Private access and cookie paths do not isolate those apps.
+
+- **Prefer a shared path** for a trusted static artifact, mockup or simple demo with no sensitive data or privileged actions. Keep routine sharing simple. Check the other apps on that hostname too, especially if the artifact runs scripts.
+- **Recommend a separate hostname** for a guest list, authenticated editor, sensitive records, third-party scripts, user-supplied HTML or a different publisher. Explain the specific exposure, such as a blog script reading the organizer’s guest list. A static HTML file can run code. Keep unreviewed active content off an origin with privileged apps.
+- **Preserve existing addresses** on updates unless the user chooses to move. Explain any material risk and give the available options. If the requested isolation is unavailable, say so before publishing to a shared origin. Never place visitor apps on the dashboard or management API hostname.
+
+Private apps can share `/SLUG/` or use `--host SERVICE` at `/` on a preconfigured Tailscale Service mapped to that app. Only admins can assign hosts through management. Use app-relative URLs for both layouts. The CLI cannot provision dedicated public Funnel hostnames. For guests outside the tailnet, preserve the requested audience and explain this limitation if a separate host is warranted.
+
+With `mixedUrl`, public, link and mixed apps use the shared Funnel hostname at `/SLUG/`. Without it, public and link apps use CloudFront. Use the returned URL. Public and mixed files are public. Link access requires a valid invitation session for files and API calls.
 
 Use `viewer()` from `sdk/client.mjs` for mixed UI hints. Authorize API actions in Lambda using `identity(event)` from `sdk/server.mjs`. A link identifies a grant, and a direct Tailscale connection may identify an account. Visitor and organizer roles confer no management permissions.
 
