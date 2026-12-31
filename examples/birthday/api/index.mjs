@@ -24,7 +24,10 @@ export async function attendance(event, db) {
   // can also occupy it, so never reveal the saved answer to a link holder.
   const slot = replies.slot(visitor)
   if (method === 'GET') {
-    return json(200, { view: 'guest', slot, answered: !!await replies.read(visitor) })
+    const page = { view: 'guest', slot, answered: !!await replies.read(visitor) }
+    // Only the optional greeting is intended for anyone holding the link.
+    if (visitor.displayName) page.displayName = visitor.displayName
+    return json(200, page)
   }
   if (method !== 'POST') return json(405, {})
   const input = readObject(event, 512)

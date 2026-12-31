@@ -30,9 +30,10 @@ export function invitations(baseURL, {
   }
   const key = id => ({ pk: { S: 'SHARES#' + slug }, sk: { S: 'SHARE#' + id } })
   return {
-    async create({ recipient = '', label = '', maxUses = 0, expiresInSeconds = 7 * days } = {}) {
+    async create({ recipient = '', label = '', displayName = '', maxUses = 0, expiresInSeconds = 7 * days } = {}) {
       if (!Number.isSafeInteger(maxUses) || maxUses < 0 || !Number.isSafeInteger(expiresInSeconds) ||
           expiresInSeconds < 1 || expiresInSeconds > 365 * days ||
+          typeof displayName !== 'string' || [...displayName].length > 80 || /\p{Cc}/u.test(displayName) ||
           typeof recipient !== 'string' || typeof label !== 'string') throw Error('Invalid invitation options')
       const id = random()
       const token = id + '.' + random()
@@ -43,6 +44,7 @@ export function invitations(baseURL, {
         TableName: table,
         Item: {
           ...key(id), id: { S: id }, slug: { S: slug }, label: { S: label }, recipient: { S: recipient },
+          displayName: { S: displayName },
           digest: { S: createHash('sha256').update(token).digest('base64url') },
           maxUses: number(maxUses), uses: number(0), revoked: { BOOL: false },
           createdAt: number(createdAt), expiresAt: number(expiresAt), ttl: number(expiresAt + 30 * days)

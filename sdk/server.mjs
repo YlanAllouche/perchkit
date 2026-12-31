@@ -15,6 +15,7 @@ export function identity(event) {
     userId,
     shareId,
     recipient: shareId && typeof grant.recipient === 'string' ? grant.recipient : null,
+    displayName: shareId && typeof grant.displayName === 'string' && grant.displayName || null,
     organizer: !!userId && Array.isArray(roles) && roles.includes('organizer'),
   }
 }

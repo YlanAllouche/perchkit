@@ -201,3 +201,20 @@ func TestOwnerAndAppState(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlyGrantedDisplayNameReachesApp(t *testing.T) {
+	g, f := mixedSample()
+	sh := model.Share{ID: "guest", Recipient: "reference", Label: "Private label", DisplayName: "Lee"}
+	req := request("GET", "/party/api/attendance")
+	req.Headers["x-display-name"] = "Forged"
+	g.invoke(t.Context(), req, f.app, "api/attendance", sh, nil)
+	auth := f.invoked.RequestContext.Authorizer.Lambda
+	v := auth["visitor"].(visitorContext)
+	if v.Grant == nil || v.Grant.DisplayName != "Lee" || auth["displayName"] != "Lee" {
+		t.Fatal("greeting missing from the authorized backend context")
+	}
+	b, err := json.Marshal(auth)
+	if err != nil || strings.Contains(string(b), sh.Label) || strings.Contains(v.viewer().Body, "Lee") {
+		t.Fatal("unexpected invitation disclosure")
+	}
+}
