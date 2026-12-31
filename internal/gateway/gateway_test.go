@@ -36,12 +36,15 @@ func (f *fixture) Session(_ context.Context, slug, secret string) (model.Share, 
 	}
 	return model.Share{Slug: slug, ID: "grant-id", Recipient: "guest-id"}, nil
 }
-func (f *fixture) Redeem(_ context.Context, slug, token string) (string, error) {
+
+const testFragment = "AAECAwQFBgcICQoLDA0ODw"
+
+func (f *fixture) Redeem(_ context.Context, slug, token string) (string, string, error) {
 	f.redeemed++
-	if f.revoked || slug != "party" || token != "grant-id.invitation-secret" {
-		return "", store.ErrNotFound
+	if f.revoked || slug != "party" || (token != "grant-id.invitation-secret" && token != testFragment) {
+		return "", "", store.ErrNotFound
 	}
-	return "session-value", nil
+	return "session-value", "grant-id", nil
 }
 func (f *fixture) Record(_ context.Context, e model.Event) error {
 	f.recorded = append(f.recorded, e)
@@ -92,6 +95,40 @@ func TestAnonymousCannotInvokeOriginOrPrivateModes(t *testing.T) {
 	f.app.ExpiresAt = time.Now().Unix()
 	if g.Serve(t.Context(), r, nil).StatusCode != 404 {
 		t.Fatal("expired app accessible")
+	}
+}
+
+func TestCompactInvitation(t *testing.T) {
+	for _, mode := range []string{"link", "mixed", "tailnet-link"} {
+		t.Run(mode, func(t *testing.T) {
+			g, f := sample(mode)
+			path := "/party/i"
+			var id *Identity
+			serve := g.Serve
+			switch mode {
+			case "link":
+				path = "/s/party/i"
+			case "mixed":
+				serve = g.ServeMixed
+			case "tailnet-link":
+				id = &Identity{Node: "guest"}
+			}
+			if got := serve(t.Context(), request("GET", path), id); got.StatusCode != 200 || f.redeemed != 0 || got.Body != landing {
+				t.Fatal("preview failed or spent a use")
+			}
+			req := request("POST", path)
+			req.Body = `{"token":"` + testFragment + `"}`
+			if got := serve(t.Context(), req, id); got.StatusCode != 204 || len(got.Cookies) != 1 || f.redeemed != 1 {
+				t.Fatal("failed to open invitation")
+			}
+			e := f.recorded[len(f.recorded)-1]
+			if e.ShareID != "grant-id" || e.Route != "/i" || e.Kind != "redeemed" {
+				t.Fatal("redemption must use the grant ID from the store")
+			}
+			if data, err := json.Marshal(f.recorded); err != nil || strings.Contains(string(data), testFragment) {
+				t.Fatal("fragment in activity")
+			}
+		})
 	}
 }
 

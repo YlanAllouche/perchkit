@@ -25,6 +25,12 @@ Use `--access` at deployment, or `perchkit access NAME --access MODE` afterward.
 - Opening the invitation page costs no use. Selecting **Open invitation** starts a session for up to 12 hours and counts as one use. Revocation and earlier expiry still apply.
 - Response limits are independent. In the RSVP example, **Check again** reads the existing answer after a failed request. A second answer cannot overwrite the first.
 
+## Short links
+
+New invitations use `/name/i#<secret>` with a 22-character random fragment. The grant ID used by the app, audit trail and revocation stays out of the link. Opening the page removes the fragment from browser history. Only the explicit confirmation sends the secret to the gateway. Keep the full link private.
+
+Upgrade the serving gateways before issuing new links. Existing `_open#invite=…` links continue to work under their original access rules at the same app address. Reserve `i` and `_open` at the app root for invitations.
+
 ## A personalized invitation
 
 ```sh

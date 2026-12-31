@@ -153,6 +153,15 @@ func TestManagementLifecycle(t *testing.T) {
 	if !strings.Contains(run("", "status", "app"), "https://gateway.example.ts.net/app/") {
 		t.Fatal("wrong mixed URL")
 	}
+	var invite shareLink
+	if err := json.Unmarshal([]byte(run("", "share", "app", "--display-name", "Alex")), &invite); err != nil {
+		t.Fatal("invalid invitation response")
+	}
+	token, ok := strings.CutPrefix(invite.URL, "https://gateway.example.ts.net/app/i#")
+	if !ok || len(token) != 22 || invite.ID == "" || invite.DisplayName != "Alex" ||
+		strings.Contains(run("", "shares", "app"), token) || strings.Contains(run("", "audit", "app"), token) {
+		t.Fatal("expected compact invitation with secret omitted from shares and audit")
+	}
 	run("", "pause", "app")
 	run("", "resume", "app")
 	run("403", "remove", "app")

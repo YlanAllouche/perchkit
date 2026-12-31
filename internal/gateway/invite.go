@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"mime"
 	"net/http"
-	"strings"
 
 	"github.com/YlanAllouche/perchkit/internal/model"
 	"github.com/YlanAllouche/perchkit/internal/store"
@@ -33,7 +32,8 @@ button:disabled{opacity:.6}
 <p id="message" role="status">Open this link to start your private session.</p>
 <button type="button" id="redeem">Open invitation →</button></main>
 <script>
-const token = new URLSearchParams(location.hash.slice(1)).get('invite');
+const fragment = location.hash.slice(1);
+const token = /^[A-Za-z0-9_-]{22}$/.test(fragment) ? fragment : new URLSearchParams(fragment).get('invite');
 history.replaceState(null, '', location.pathname);
 const button = document.getElementById('redeem');
 function denied(){
@@ -76,12 +76,12 @@ func (g *Gateway) open(ctx context.Context, r Request, base string, e *model.Eve
 		if err := json.Unmarshal(data, &body); err != nil || body.Token == "" {
 			return status(400)
 		}
-		session, err := g.Repo.Redeem(ctx, e.Slug, body.Token)
+		session, shareID, err := g.Repo.Redeem(ctx, e.Slug, body.Token)
 		if err != nil {
 			e.Kind = "denied"
 			return fail(err)
 		}
-		e.ShareID, _, _ = strings.Cut(body.Token, ".")
+		e.ShareID = shareID
 		e.Kind = "redeemed"
 		out := status(204)
 		out.Cookies = []string{sessionCookie(e.Slug, base, session, store.SessionSeconds)}

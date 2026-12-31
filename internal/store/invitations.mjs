@@ -3,7 +3,6 @@
 // is allowed to issue or revoke invitations. Never log returned links.
 import { createHash, randomBytes } from 'node:crypto'
 
-const random = () => randomBytes(24).toString('base64url')
 const days = 86_400
 const number = n => ({ N: String(n) })
 
@@ -35,8 +34,9 @@ export function invitations(baseURL, {
           expiresInSeconds < 1 || expiresInSeconds > 365 * days ||
           typeof displayName !== 'string' || [...displayName].length > 80 || /\p{Cc}/u.test(displayName) ||
           typeof recipient !== 'string' || typeof label !== 'string') throw Error('Invalid invitation options')
-      const id = random()
-      const token = id + '.' + random()
+      const token = randomBytes(16).toString('base64url')
+      const digest = createHash('sha256').update(token).digest('base64url')
+      const id = 'g_' + digest
       const createdAt = Math.floor(Date.now() / 1000)
       const expiresAt = createdAt + expiresInSeconds
       db ??= await runtime()
@@ -45,14 +45,14 @@ export function invitations(baseURL, {
         Item: {
           ...key(id), id: { S: id }, slug: { S: slug }, label: { S: label }, recipient: { S: recipient },
           displayName: { S: displayName },
-          digest: { S: createHash('sha256').update(token).digest('base64url') },
+          digest: { S: digest },
           maxUses: number(maxUses), uses: number(0), revoked: { BOOL: false },
           createdAt: number(createdAt), expiresAt: number(expiresAt), ttl: number(expiresAt + 30 * days)
         },
         ConditionExpression: 'attribute_not_exists(pk)'
       })
-      const url = new URL('_open', base)
-      url.hash = 'invite=' + token
+      const url = new URL('i', base)
+      url.hash = token
       return { id, expiresAt, url: url.href }
     },
     async revoke(id) {
