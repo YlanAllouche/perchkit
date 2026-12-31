@@ -12,5 +12,22 @@ time { color: #9e452b; }
 button { color: #fff; border: none; background: #284935; cursor: pointer; padding: .75em 1.1em; border-radius: .4em; }
 button:hover { background: #9e452b; }
 button:disabled { opacity: .6; }
-form { margin-bottom: 2rem; }
+form { margin: 0; }
 input, textarea { display: block; border: 1px solid #7a8272; background: #fffefa; color: inherit; border-radius: .25em; width: 100%; box-sizing: border-box; margin: .4rem 0 1.25rem; font: 1.15rem/1.5 Georgia, serif; padding: .7rem; }
+.bar { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+.text { padding: .35rem 0; color: #284935; background: transparent; text-decoration: underline; text-underline-offset: .2em; }
+.text:hover, .markdown a { color: #9e452b; }
+dialog { width: min(90%, 42rem); box-sizing: border-box; padding: clamp(1rem, 4vw, 2rem); background: #fcf8ef; color: inherit; border: 1px solid #7a8272; border-radius: .6rem; }
+dialog::backdrop { background: #11281dc2; }
+dialog h2 { margin-top: .25em; }
+dialog small { font: .88rem/1.5 system-ui, sans-serif; color: #535c4b; }
+dialog textarea { resize: vertical; margin-bottom: .25rem; }
+#feedback { color: #9e452b; }
+#preview { border-top: 1px solid #c7c6b3; padding-top: 1rem; overflow-wrap: anywhere; }
+.markdown > * { margin: .85em 0; }
+.markdown :is(h3, h4, h5, h6) { line-height: 1.25; margin: 1.1em 0 .4em; }
+.markdown :is(p, blockquote) { white-space: pre-wrap; }
+.markdown blockquote { margin-left: 0; border-left: 3px solid #9e452b; padding-left: 1em; font-style: italic; }
+.markdown code { font: .87em/1.55 monospace; background: #eee8d9; padding: .1em .25em; }
+.markdown pre { background: #eee8d9; padding: .8em; overflow: auto; }
+.markdown hr { border: 0; border-top: 1px solid #c7c6b3; }

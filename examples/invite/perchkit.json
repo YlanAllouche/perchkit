@@ -1,0 +1,5 @@
+{
+  "access": "link",
+  "output": "public",
+  "api": "api/index.mjs"
+}

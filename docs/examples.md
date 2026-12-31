@@ -5,7 +5,8 @@ Choose a starter from the repository root. Use a new directory and unused app na
 | Starter | Frontend | Backend | Audience |
 | --- | --- | --- | --- |
 | [React](../examples/react) | Vite and TypeScript | Optional clock Lambda | Public by default |
-| [Blog](../examples/blog) | Journal with a plain text editor | Articles in DynamoDB | Everyone reads, organizers write |
+| [Invite](../examples/invite) | Personal greeting | Reads the invitation name, no database needed by the app | Invitation holders |
+| [Blog](../examples/blog) | Markdown editor and preview | Articles in DynamoDB | Everyone reads, organizers write |
 | [Birthday](../examples/birthday) | Invitation with three views | One reply per invitation in DynamoDB | Public landing page, invited guests, organizer list |
 
 There are also directly deployable examples for a [static page](../examples/welcome), a [clock](../examples/clock) and an [invitation-only RSVP](../examples/rsvp). The RSVP example requires a valid invitation to view the site. The birthday example lets anyone see the event details. Use fictional details when testing.
@@ -28,6 +29,17 @@ perchkit deploy time-check --no-build
 
 The button calls `./api/time` and displays the server time in your locale. Vite's local preview serves only the frontend. Delete the `api` directory and replace the button with your own content for a purely static site.
 
+## Welcome a guest by name
+
+```sh
+node examples/create.mjs invite invite
+perchkit deploy invite --dry-run
+perchkit deploy invite
+perchkit share invite --display-name Alex --recipient guest-1
+```
+
+Open the secret link and confirm the invitation to see “Welcome, Alex!” This app requires an invitation even for the owner. The [handler](../examples/invite/api/index.mjs) checks the grant and returns only the name. Without a display name the page says “Welcome!” Anyone with the link can see the greeting. The link identifies an invitation, so a forwarded copy gives the same greeting.
+
 ## Set up the two mixed apps
 
 The blog and birthday examples need a gateway and CLI that support `mixed` access. Each uses one URL for both direct Tailscale visitors and external guests via Funnel. Only co-host applications from mutually trusted publishers on that origin.
@@ -44,7 +56,11 @@ perchkit deploy blog --dry-run
 perchkit deploy blog
 ```
 
-Open the URL over Tailscale as an organizer. Select **New article**, enter a title and body, and publish. Visit the same URL from outside the tailnet to read published articles. The Lambda checks the organizer role on every write. An invitation grants no publishing permissions.
+Open the URL over Tailscale as an organizer. Select **New article**, enter a title and Markdown body, then **Preview** and publish. Choose **Edit article** to revise a post in place. Headings, emphasis, lists, block quotes, code and HTTP(S) links render in both views. Raw HTML stays text.
+
+The Lambda stores the source and publication date in DynamoDB under the app name and article ID. These records survive new deployments at the same app name. Editing keeps the publication date and checks the saved revision. If someone else saved first, copy your draft before reloading to see their changes.
+
+Visit the same URL from outside the tailnet to read published articles. The Lambda checks the organizer role on every write. An invitation grants no publishing permissions.
 
 ### Collect birthday replies
 
@@ -85,8 +101,8 @@ export async function handler(event) {
 }
 ```
 
-- `identity(event)` returns null for a missing, mismatched or unsupported authorizer. A valid result includes `userId`, `shareId`, `recipient` and `organizer`. Use the app-scoped user ID for account-specific records. Keep these identifiers server-side.
-- `records(name)` stores JSON under the current app's partition. Use `get(id)`, `put(id, value)` and `list({ limit, after })`. Pass the previous page's `next` as `after`. A conditional `put(id, value, { createOnly: true })` returns false if the record already exists. Values are limited to 64 KiB each. Records have no automatic expiry.
+- `identity(event)` returns null for a missing, mismatched or unsupported authorizer. A valid result includes `userId`, `shareId`, `recipient`, `displayName` and `organizer`. Use the app-scoped user ID for account-specific records. Keep these identifiers server-side.
+- `records(name)` stores JSON under the current app's partition. Use `get(id)`, `put(id, value)` and `list({ limit, after })`. Pass the previous page's `next` as `after`. A conditional `put(id, value, { createOnly: true })` returns false if the record already exists. For edits, `put(id, value, { ifUnchanged: previous })` returns false if the stored value has changed since `previous` was read with `get(id)`. Leave that previous object unmodified. Values are limited to 64 KiB each. Records have no automatic expiry.
 - `form(name, { by: 'invitation', editable: false })` stores one response per grant. Choose `by: 'account'` for one per verified Tailscale account. Use `editable: true` for replacement on resubmission. Check for the required identity first. The application validates fields and decides who may read previous answers or list results. See [birthday's handler](../examples/birthday/api/index.mjs) for a complete example.
 
 Run `node --test sdk/*.test.mjs` to exercise the handlers locally with an in-memory DynamoDB adapter. These tests do not provision AWS resources.

@@ -34,11 +34,27 @@
       </svg>
     </header>
     <main>
-      <form hidden>
-        <label>Title<input name="title" required maxlength="120" pattern=".*\S.*"></label>
-        <label>Article<textarea name="body" required rows="8" maxlength="8000"></textarea></label>
-        <button>Publish for everyone</button>
-      </form>
+      <dialog aria-labelledby="editor-title">
+        <form>
+          <div class="bar">
+            <h2 id="editor-title">New article</h2>
+            <button type="button" class="text" id="cancel">Cancel</button>
+          </div>
+          <div id="fields">
+            <label>Title<input name="title" required maxlength="120" pattern=".*\S.*"></label>
+            <label>Article <small>Markdown</small>
+              <textarea name="body" required rows="8" maxlength="8000" aria-describedby="hint"></textarea>
+            </label>
+            <small id="hint">Try # Heading, **bold**, *italic*, - list or [link](https://example.org).</small>
+          </div>
+          <div id="preview" hidden></div>
+          <p role="status" id="feedback"></p>
+          <div class="bar">
+            <button type="button" class="text" id="toggle">Preview</button>
+            <button type="submit">Publish for everyone</button>
+          </div>
+        </form>
+      </dialog>
       <p role="status">Loading articles…</p>
       <section aria-label="Journal entries"></section>
       <button id="more" hidden>Older articles ↓</button>

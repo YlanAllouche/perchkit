@@ -65,7 +65,10 @@ export function records(name, db) {
       const { Item } = await (db ?? await dynamo()).getItem({ TableName, Key: key(id), ConsistentRead: true })
       return Item ? JSON.parse(Item.data.S) : null
     },
-    async put(id, value, { createOnly = false } = {}) {
+    // Use the unmodified JSON returned by get() for a compare-and-swap edit.
+    async put(id, value, { createOnly = false, ifUnchanged } = {}) {
+      const compare = ifUnchanged !== undefined
+      if (compare && createOnly) throw Error('Choose either createOnly or ifUnchanged')
       const data = JSON.stringify(value)
       if (!data || Buffer.byteLength(data) > 65536) throw Error('Expected JSON up to 64 KiB')
       try {
@@ -73,10 +76,15 @@ export function records(name, db) {
           TableName,
           Item: { ...key(id), data: { S: data } },
           ...(createOnly && { ConditionExpression: 'attribute_not_exists(pk)' }),
+          ...(compare && {
+            ConditionExpression: '#data = :previous',
+            ExpressionAttributeNames: { '#data': 'data' },
+            ExpressionAttributeValues: { ':previous': { S: JSON.stringify(ifUnchanged) } },
+          }),
         })
         return true
       } catch (error) {
-        if (createOnly && error.name === 'ConditionalCheckFailedException') return false
+        if ((createOnly || compare) && error.name === 'ConditionalCheckFailedException') return false
         throw error
       }
     },

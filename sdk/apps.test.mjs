@@ -38,9 +38,13 @@ function memory() {
       const { Item, ConditionExpression } = input
       check(input, Item.pk)
       assert.equal(Item.ttl, undefined)
-      if (ConditionExpression && items.has(Item.sk.S)) {
-        assert.equal(ConditionExpression, 'attribute_not_exists(pk)')
-        throw Object.assign(Error(), { name: 'ConditionalCheckFailedException' })
+      if (ConditionExpression) {
+        let allowed = !items.has(Item.sk.S)
+        if (ConditionExpression === '#data = :previous') {
+          assert.equal(input.ExpressionAttributeNames['#data'], 'data')
+          allowed = items.get(Item.sk.S)?.data.S === input.ExpressionAttributeValues[':previous'].S
+        } else assert.equal(ConditionExpression, 'attribute_not_exists(pk)')
+        if (!allowed) throw Object.assign(Error(), { name: 'ConditionalCheckFailedException' })
       }
       items.set(Item.sk.S, Item)
     },
@@ -150,4 +154,53 @@ test('editable account forms and paged record collections stay independent', asy
   assert.deepEqual(end, { items: [{ id: 'one', value: 'one' }], next: null })
   await assert.rejects(data.put('a#b', {}))
   await assert.rejects(data.put('large', 'x'.repeat(65536)))
+})
+
+test('organizers edit legacy posts without changing their date or overwriting newer work', async () => {
+  const db = memory()
+  const collection = records('posts', db)
+  const id = '1781416070270-0f472012-2dd7-44f6-bcbb-38756b9714fb'
+  const original = { title: 'Summer', body: 'Day one', publishedAt: '2026-06-14T06:00:00.000Z' }
+  await collection.put(id, original)
+  const send = (who, body) => posts(request('posts', who, body), db)
+  const [post] = JSON.parse((await send(organizer)).body).articles
+  assert.deepEqual(post, { ...original, id, revision: 1 })
+  const draft = { ...post, title: 'Morning', body: '# Sunrise', publishedAt: 'changed' }
+  for (const visitor of [{}, guest, { roles: ['organizer'] }]) {
+    assert.equal((await send(visitor, draft)).statusCode, 403)
+  }
+  assert.equal((await send(organizer, { ...draft, revision: undefined })).statusCode, 400)
+  assert.equal((await send(organizer, { ...draft, id: 'unknown' })).statusCode, 400)
+  const saves = await Promise.all([send(organizer, draft), send(organizer, draft)])
+  assert.deepEqual(saves.map(r => r.statusCode).sort(), [200, 409])
+  assert.equal((await send(organizer, draft)).statusCode, 409)
+  const changed = JSON.parse((await send(organizer)).body).articles
+  assert.equal(changed.length, 1)
+  assert.equal(changed[0].publishedAt, original.publishedAt)
+  assert.equal(changed[0].body, draft.body)
+  assert.equal(changed[0].revision, 2)
+  assert.ok(changed[0].editedAt)
+  const reader = JSON.parse((await send({})).body).articles[0]
+  assert.equal(reader.title, 'Morning')
+  assert.equal(reader.id, undefined)
+  assert.equal(reader.revision, undefined)
+})
+
+test('sample can be edited once, and published entries can be updated by id', async () => {
+  const db = memory()
+  const send = body => posts(request('posts', organizer, body), db)
+  const [sample] = JSON.parse((await send()).body).articles
+  assert.equal(sample.revision, 0)
+  assert.equal((await send({ ...sample, body: '**edited**' })).statusCode, 200)
+  assert.equal((await send(sample)).statusCode, 409)
+  const created = await send({ title: 'Spring', body: '*Buds*' })
+  assert.equal(created.statusCode, 201)
+  const draft = JSON.parse(created.body)
+  const edited = await send({ ...draft, body: '**In bloom**' })
+  assert.equal(edited.statusCode, 200)
+  assert.equal(JSON.parse(edited.body).revision, 2)
+  const { articles } = JSON.parse((await send()).body)
+  assert.equal(articles.length, 2)
+  assert.equal(articles.find(a => a.id === draft.id).body, '**In bloom**')
+  assert.equal(articles.find(a => a.id === sample.id).body, '**edited**')
 })
