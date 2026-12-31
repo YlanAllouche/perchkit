@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invitation</title>
+<style>
+body{margin:0;min-height:100svh;display:grid;place-content:center;font:17px/1.6 system-ui;color:#142e29}
+main{margin:1rem;max-width:24rem}
+button{background:#175743;color:white;font:600 1rem system-ui;padding:1rem 2rem;border:none;border-radius:.6rem;cursor:pointer}
+button:disabled{opacity:.6}
+</style>
+<noscript>Enable JavaScript to open this invitation.</noscript>
+<main hidden><p id="message" role="status"></p>
+<button type="button" hidden>Open invitation →</button></main>
+<script>
+const token = location.hash.slice(1);
+history.replaceState(null, '', location.pathname);
+const panel = document.querySelector('main');
+const button = document.querySelector('button');
+function show(message, canOpen = false) {
+ document.getElementById('message').textContent = message;
+ button.hidden = !canOpen;
+ button.disabled = false;
+ panel.hidden = false;
+}
+function denied() {
+ show('This invitation is unavailable. Request a new link from the sender.');
+}
+async function redeem(confirmed) {
+ button.disabled = true;
+ button.onclick = () => redeem(confirmed);
+ try {
+   const r = await fetch(location.pathname, {
+     method: 'POST',
+     headers: {'Content-Type': 'application/json'},
+     body: JSON.stringify({token, confirmed})
+   });
+   if (r.status === 204) return location.replace('./');
+   if (r.status === 428) {
+     button.onclick = () => redeem(true);
+     return show('This invitation has a limited number of uses.', true);
+   }
+   if (r.status < 500) return denied();
+ } catch {}
+ show('Couldn’t open the invitation. Please try again.', true);
+}
+
+function start() {
+ if (document.visibilityState !== 'visible') return;
+ document.removeEventListener('visibilitychange', start);
+ if (/^[A-Za-z0-9_-]{22}$/.test(token)) redeem(false);
+ else denied();
+}
+document.addEventListener('visibilitychange', start);
+start();
+</script></html>

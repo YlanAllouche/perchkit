@@ -27,7 +27,7 @@ type Repository interface {
 	App(context.Context, string) (model.App, error)
 	Record(context.Context, model.Event) error
 	Session(context.Context, string, string) (model.Share, error)
-	Redeem(context.Context, string, string) (session, shareID string, err error)
+	Redeem(ctx context.Context, slug, token string, confirmed bool) (session, shareID string, err error)
 }
 type Backend interface {
 	Asset(context.Context, string) ([]byte, error)

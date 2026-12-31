@@ -37,7 +37,9 @@ if __name__ == "__main__":
         landing, token = url.urldefrag(grant["url"])
         assert landing == base + "i" and len(token) == 22
         request("i", 200)
-        request("i", 204, {"token": token})
+        request("i", 428, {"token": token})
+        request("", 404)
+        request("i", 204, {"token": token, "confirmed": True})
         request("i", 404, {"token": token})
         request("", 200)
         info = json.loads(request("api/rsvp", 200))

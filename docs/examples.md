@@ -50,7 +50,7 @@ perchkit deploy greeting --access link
 perchkit share greeting --display-name "Guest 1"
 ```
 
-Confirm the invitation to see **Welcome, Guest 1!** Without a name the page says **Welcome!** The [handler](../examples/invite/api/index.mjs) checks the invitation and returns just the display name. Even the owner needs a valid session to open the page. A forwarded copy gives its holder the same greeting.
+Open the link to see **Welcome, Guest 1!** Without a name the page says **Welcome!** The [handler](../examples/invite/api/index.mjs) checks the invitation and returns just the display name. Even the owner needs a valid session to open the page. A forwarded copy gives its holder the same greeting.
 
 ## Before you store data
 
@@ -82,7 +82,7 @@ Try three visits to the same deployment.
 | Visit | Expected behavior |
 | --- | --- |
 | Base address from outside the tailnet | Anyone can read the event details. No reply form or guest list. |
-| Invitation in a non-organizer browser | After confirmation, the guest can answer once. Reopen the same link on a different device to see whether a reply exists. The saved answer stays private. |
+| Invitation in a non-organizer browser | The link opens the app directly. The guest can answer once. Reopen the same link on a different device to see whether a reply exists. The saved answer stays private. |
 | Base address from an organizer’s personal Tailscale device | The organizer sees replies and counts. **More replies** loads another page. This role takes priority even when the browser also has a guest session. |
 
 The [birthday handler](../examples/birthday/api/index.mjs) saves the name from the verified invitation with the answer. A forwarded link uses the same slot. Issuing a new link creates a new slot, even with the same optional `--recipient` value.

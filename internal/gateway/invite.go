@@ -2,8 +2,10 @@ package gateway
 
 import (
 	"context"
+	_ "embed"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"mime"
 	"net/http"
 
@@ -18,36 +20,11 @@ func sessionCookie(slug, base, session string, maxAge int) string {
 	return cookie.String()
 }
 
-// The link's fragment stays off the wire until a human chooses to open it.
-const landing = `<!doctype html><html lang="en"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Open invitation · Perchkit</title>
-<style>
-body{margin:0;min-height:100svh;display:grid;place-content:center;font:17px/1.6 system-ui;color:#142e29;background:#f3f6ef}
-main{margin:1rem;max-width:24rem}small{letter-spacing:.15em;font-weight:bold;color:#397464}h1{line-height:1.12;font-size:2.5rem}
-button{background:#175743;color:white;font:600 1rem system-ui;padding:1rem 2rem;border:none;border-radius:.6rem;cursor:pointer}
-button:disabled{opacity:.6}
-</style>
-<main><small>PERCHKIT</small><h1>You’ve been invited.</h1>
-<p id="message" role="status">Open this link to start your private session.</p>
-<button type="button" id="redeem">Open invitation →</button></main>
-<script>
-const token = location.hash.slice(1);
-history.replaceState(null, '', location.pathname);
-const button = document.getElementById('redeem');
-function denied(){
- button.disabled = true;
- document.getElementById('message').textContent = 'This invitation is unavailable. Request a new link from the sender.';
-}
-if (!/^[A-Za-z0-9_-]{22}$/.test(token)) denied();
-button.onclick = async () => {
- button.disabled = true;
- try {
-   const r = await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json'},body: JSON.stringify({token})});
-   if(r.ok) location.replace('./'); else denied();
- } catch { button.disabled = false; }
-};
-</script></html>`
+// The fragment stays out of the initial request. Only show a prompt when
+// starting a session would spend a limited use, or when opening fails.
+//
+//go:embed invite.html
+var landing string
 
 func (g *Gateway) open(ctx context.Context, r Request, base string, e *model.Event) Response {
 	switch r.RequestContext.HTTP.Method {
@@ -70,12 +47,16 @@ func (g *Gateway) open(ctx context.Context, r Request, base string, e *model.Eve
 			}
 		}
 		var body struct {
-			Token string `json:"token"`
+			Token     string `json:"token"`
+			Confirmed bool   `json:"confirmed"`
 		}
 		if err := json.Unmarshal(data, &body); err != nil || body.Token == "" {
 			return status(400)
 		}
-		session, shareID, err := g.Repo.Redeem(ctx, e.Slug, body.Token)
+		session, shareID, err := g.Repo.Redeem(ctx, e.Slug, body.Token, body.Confirmed)
+		if errors.Is(err, store.ErrConfirmationRequired) {
+			return status(http.StatusPreconditionRequired)
+		}
 		if err != nil {
 			e.Kind = "denied"
 			return fail(err)

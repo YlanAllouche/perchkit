@@ -17,7 +17,7 @@ tailnet:
 test:
 	sh scripts/test-install.sh
 	$(GO) test ./...
-	node --test infra/tests/*.test.cjs internal/store/*.test.mjs examples/rsvp/*.test.mjs sdk/*.test.mjs
+	node --test infra/tests/*.test.cjs internal/gateway/*.test.mjs internal/store/*.test.mjs examples/rsvp/*.test.mjs sdk/*.test.mjs
 
 .PHONY: install
 install: cli

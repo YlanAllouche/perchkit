@@ -208,24 +208,33 @@ func invitationID(token string) string {
 	return "g_" + digest(token)
 }
 
-// Redeem counts only explicit exchanges, never asset requests or page previews.
+var ErrConfirmationRequired = errors.New("invitation requires confirmation")
+
+// Redeem only opens unlimited invitations automatically.
 // Uses and the session are committed atomically, even for competing clients.
-func (s *Store) Redeem(ctx context.Context, slug, token string) (session, shareID string, err error) {
+func (s *Store) Redeem(ctx context.Context, slug, token string, confirmed bool) (session, shareID string, err error) {
 	id := invitationID(token)
 	if id == "" {
 		return "", "", ErrNotFound
 	}
 	now := time.Now().Unix()
+	// Enforce the limit in the write itself. A failed automatic exchange can
+	// request confirmation without a separate lookup on the common path.
+	limit := "maxUses = :zero"
+	if confirmed {
+		limit = "(maxUses = :zero OR #uses < maxUses)"
+	}
 	session = rand.Text()
 	row := key("SESSIONS#"+slug, digest(session))
 	row["ttl"] = num(now + SessionSeconds)
 	row["shareId"] = str(id)
 	_, err = s.db.TransactWriteItems(ctx, &dynamodb.TransactWriteItemsInput{TransactItems: []types.TransactWriteItem{
 		{Update: &types.Update{TableName: s.table, Key: key("SHARES#"+slug, "SHARE#"+id),
-			UpdateExpression:          aws.String("SET #uses = #uses + :one"),
-			ConditionExpression:       aws.String("#digest = :digest AND revoked = :no AND (expiresAt = :zero OR expiresAt > :now) AND (maxUses = :zero OR #uses < maxUses)"),
-			ExpressionAttributeNames:  map[string]string{"#uses": "uses", "#digest": "digest"},
-			ExpressionAttributeValues: item{":digest": str(digest(token)), ":zero": num(0), ":one": num(1), ":now": num(now), ":no": &types.AttributeValueMemberBOOL{Value: false}}}},
+			UpdateExpression:                    aws.String("SET #uses = #uses + :one"),
+			ConditionExpression:                 aws.String("#digest = :digest AND revoked = :no AND (expiresAt = :zero OR expiresAt > :now) AND " + limit),
+			ReturnValuesOnConditionCheckFailure: types.ReturnValuesOnConditionCheckFailureAllOld,
+			ExpressionAttributeNames:            map[string]string{"#uses": "uses", "#digest": "digest"},
+			ExpressionAttributeValues:           item{":digest": str(digest(token)), ":zero": num(0), ":one": num(1), ":now": num(now), ":no": &types.AttributeValueMemberBOOL{Value: false}}}},
 		{Put: &types.Put{TableName: s.table, Item: row}},
 	}})
 	if err != nil {
@@ -233,6 +242,11 @@ func (s *Store) Redeem(ctx context.Context, slug, token string) (session, shareI
 		if errors.As(err, &cancel) {
 			for _, r := range cancel.CancellationReasons {
 				if aws.ToString(r.Code) == "ConditionalCheckFailed" {
+					var sh model.Share
+					if !confirmed && unmarshal(r.Item, &sh) == nil && sh.MaxUses > sh.Uses &&
+						!sh.Revoked && (sh.ExpiresAt == 0 || sh.ExpiresAt > now) {
+						return "", "", ErrConfirmationRequired
+					}
 					return "", "", ErrNotFound
 				}
 			}

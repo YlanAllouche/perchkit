@@ -64,7 +64,9 @@ Revocation invalidates existing sessions on the next check. A replacement link g
 
 ## Short links
 
-A link looks like `/garden/i#<secret>`. Reserve `i` at the app root. The 22-character random secret lives in the URL fragment, which the browser omits from the initial request. The landing page clears the fragment from the address bar. Only selecting **Open invitation** sends the secret to the gateway.
+A link looks like `/garden/i#<secret>`. Reserve `i` at the app root. The 22-character random secret lives in the URL fragment, which the browser omits from the initial request. The gateway page clears the fragment from the address bar. When the tab becomes visible, it sends the secret to the gateway in a POST request.
+
+By default, the guest goes straight to the app. If you set a session limit such as `--max-uses 1`, the gateway waits for the guest to select **Open invitation** before spending a use.
 
 The gateway creates a session with a `Secure`, `HttpOnly`, `SameSite=Strict` cookie scoped to the app path. It checks the session and grant on protected requests. The grant ID appears in management records and the app’s trusted context. Keep the full link out of logs, screenshots and public messages.
 
@@ -77,7 +79,7 @@ The gateway creates a session with a `Secure`, `HttpOnly`, `SameSite=Strict` coo
 | Browser session | Up to 12 hours | Earlier app or invitation expiry and revocation still apply. A valid link with uses remaining can start another session. |
 | Saved answers | Retained | Your app controls whether answers can change or be deleted. Ending access doesn’t erase them. |
 
-A link preview uses zero sessions. Confirming an invitation uses one. Reloading the app with a valid cookie uses no additional sessions. **One redemption and one reply are different rules.** For an event, leave sessions unlimited so a guest can come back on another device, then enforce one answer per invitation in the backend.
+A plain link preview (GET or HEAD) uses no sessions. A scanner that runs JavaScript in a visible page with the full link can start an unlimited invitation’s session. Reloading the app with a valid cookie uses no additional sessions. **One redemption and one reply are different rules.** For an event, leave sessions unlimited so a guest can come back on another device, then enforce one answer per invitation in the backend.
 
 ## What your app owns
 
