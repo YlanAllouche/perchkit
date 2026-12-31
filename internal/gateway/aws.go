@@ -66,7 +66,7 @@ func (b *backend) Invoke(ctx context.Context, name string, r Request) (out Respo
 
 // Construct a fresh event at the trust boundary. Origin secrets, grant cookies,
 // proxy-added headers and client-provided identity assertions stay out of apps.
-func (g *Gateway) invoke(ctx context.Context, r Request, a model.App, rel string, sh model.Share, actor string) Response {
+func (g *Gateway) invoke(ctx context.Context, r Request, a model.App, rel string, sh model.Share, id *Identity) Response {
 	v := Request{Version: "2.0", RawPath: "/" + rel, RawQueryString: r.RawQueryString, Body: r.Body, IsBase64Encoded: r.IsBase64Encoded, Headers: map[string]string{}, QueryStringParameters: r.QueryStringParameters}
 	for _, k := range []string{"accept", "content-type", "user-agent", "accept-language", "idempotency-key", "authorization"} {
 		if value, ok := r.Headers[k]; ok {
@@ -76,7 +76,16 @@ func (g *Gateway) invoke(ctx context.Context, r Request, a model.App, rel string
 	v.RequestContext.HTTP.Method = r.RequestContext.HTTP.Method
 	v.RequestContext.HTTP.Path = v.RawPath
 	v.RequestContext.RequestID = r.RequestContext.RequestID
-	v.RequestContext.Authorizer = &events.APIGatewayV2HTTPRequestContextAuthorizerDescription{Lambda: map[string]any{"slug": a.Slug, "actor": actor, "shareId": sh.ID, "recipient": sh.Recipient}}
+	// Retain the login for pre-existing private modes. A mixed app only
+	// receives a pseudonymous subject scoped to that app.
+	actor := ""
+	if id != nil && a.Access != "mixed" {
+		actor = id.Login
+	}
+	v.RequestContext.Authorizer = &events.APIGatewayV2HTTPRequestContextAuthorizerDescription{Lambda: map[string]any{
+		"slug": a.Slug, "actor": actor, "shareId": sh.ID, "recipient": sh.Recipient,
+		"visitor": g.visitor(a, id, sh),
+	}}
 	result, err := g.Backend.Invoke(ctx, a.Function, v)
 	if err != nil {
 		return fail(err)

@@ -4,6 +4,9 @@ package model
 // Times are Unix seconds. A zero expiry means no user-specified deadline.
 type App struct {
 	Slug      string   `json:"slug"`
+	OwnerID   string   `json:"ownerId,omitempty"`
+	Paused    bool     `json:"paused,omitempty"`
+	Suspended bool     `json:"suspended,omitempty"`
 	Access    string   `json:"access"`
 	Version   string   `json:"version"`
 	Function  string   `json:"function"`

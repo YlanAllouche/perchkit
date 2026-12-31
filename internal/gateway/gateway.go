@@ -37,13 +37,16 @@ type Gateway struct {
 	Backend          Backend
 	Secret           string
 	Owners           []string
+	Organizers       map[string][]string // app slug to verified Tailscale user IDs
+	SubjectKey       []byte              // persistent per-installation key for app-scoped subjects
 	DisableAnalytics bool
 }
 
-// Only private listeners may supply an Identity, after WhoIs resolution.
+// Only direct tailnet connections may supply Identity, after WhoIs resolution.
+// UserID is the stable user ID and must be empty for tagged peers.
 type Identity struct {
-	Login, Node, Name, OS string
-	Service, Mount        string
+	UserID, Login, Node, Name, OS string
+	Service, Mount                string
 }
 
 func (id *Identity) matches(allowed []string) bool {
@@ -54,20 +57,27 @@ func (id *Identity) matches(allowed []string) bool {
 	}
 	return false
 }
-func (g *Gateway) allowed(a model.App, id *Identity, shared bool) bool {
+func (g *Gateway) allowed(a model.App, id *Identity, shared, mixed bool) bool {
+	if a.Paused || a.Suspended {
+		return false
+	}
+	if mixed {
+		return a.Access == "mixed" && a.Host == "" && !shared
+	}
 	if id == nil {
 		return shared && a.Access == "link" || !shared && a.Access == "public"
 	}
 	if id.Node == "" || id.Mount != "" && a.Host != id.Service || id.Mount == "" && a.Host != "" {
 		return false
 	}
+	owner := id.UserID != "" && id.UserID == a.OwnerID || id.matches(g.Owners)
 	switch a.Access {
 	case "tailnet", "tailnet-link":
 		return true
 	case "team":
-		return id.matches(a.Allowed) || id.matches(g.Owners)
+		return id.matches(a.Allowed) || owner
 	case "me":
-		return id.matches(g.Owners)
+		return owner
 	}
 	return false
 }
@@ -126,6 +136,20 @@ func (g *Gateway) Public(ctx context.Context, r Request) (Response, error) {
 }
 
 func (g *Gateway) Serve(ctx context.Context, r Request, id *Identity) (out Response) {
+	return g.serve(ctx, r, id, false)
+}
+
+// ServeMixed is exclusively for a listener on the Funnel-enabled node hostname.
+// Pass nil for public Funnel traffic. A direct tailnet peer must have a resolved
+// node ID. Never fall back to this handler on other listeners.
+func (g *Gateway) ServeMixed(ctx context.Context, r Request, id *Identity) Response {
+	if id != nil && (id.Node == "" || id.Mount != "" || id.Service != "") {
+		return status(404)
+	}
+	return g.serve(ctx, r, id, true)
+}
+
+func (g *Gateway) serve(ctx context.Context, r Request, id *Identity, mixed bool) (out Response) {
 	defer harden(&out)
 	start := time.Now()
 	slug, base, rel, shared, ok := route(r.RawPath, id)
@@ -134,7 +158,7 @@ func (g *Gateway) Serve(ctx context.Context, r Request, id *Identity) (out Respo
 	}
 	method := r.RequestContext.HTTP.Method
 	api := rel == "api" || strings.HasPrefix(rel, "api/")
-	if id == nil && !shared && !api {
+	if !mixed && id == nil && !shared && !api {
 		return status(404)
 	}
 	a, err := g.Repo.App(ctx, slug)
@@ -181,7 +205,7 @@ func (g *Gateway) Serve(ctx context.Context, r Request, id *Identity) (out Respo
 			log.Printf("activity write failed (%T)", err)
 		}
 	}()
-	if !g.allowed(a, id, shared) || a.ExpiresAt != 0 && a.ExpiresAt <= start.Unix() {
+	if !g.allowed(a, id, shared, mixed) || a.ExpiresAt != 0 && a.ExpiresAt <= start.Unix() {
 		e.Kind = "denied"
 		return status(404)
 	}
@@ -189,7 +213,7 @@ func (g *Gateway) Serve(ctx context.Context, r Request, id *Identity) (out Respo
 		if site := r.Headers["sec-fetch-site"]; site != "" && site != "same-origin" {
 			return status(403)
 		}
-		if origin := r.Headers["origin"]; origin != "" {
+		if origin := r.Headers["origin"]; origin != "" || mixed {
 			u, err := url.Parse(a.URL)
 			if err != nil || origin != "https://"+u.Host {
 				return status(403)
@@ -202,28 +226,47 @@ func (g *Gateway) Serve(ctx context.Context, r Request, id *Identity) (out Respo
 		return
 	}
 	var share model.Share
-	if a.Access == "link" || a.Access == "tailnet-link" {
+	if a.Access == "link" || a.Access == "tailnet-link" || mixed {
 		if rel == "_open" {
 			return g.open(ctx, r, base, &e)
 		}
 		req := http.Request{Header: http.Header{"Cookie": r.Cookies}}
 		cookie, err := req.Cookie(cookieName(slug))
-		if err != nil {
+		if err != nil && !mixed {
 			e.Kind = "denied"
 			return status(404)
 		}
-		share, err = g.Repo.Session(ctx, slug, cookie.Value)
-		if err != nil {
-			e.Kind = "denied"
-			return fail(err)
+		if cookie != nil {
+			share, err = g.Repo.Session(ctx, slug, cookie.Value)
+			if err != nil {
+				e.Kind = "denied"
+				out = fail(err)
+				if mixed && errors.Is(err, store.ErrNotFound) {
+					// Never silently submit a guest's response as anonymous.
+					// A fresh visit can proceed without the stale grant.
+					out.Cookies = []string{sessionCookie(slug, base, "", -1)}
+				}
+				return out
+			}
+			e.ShareID = share.ID
 		}
-		e.ShareID = share.ID
+	}
+	viewer := mixed && rel == "_perchkit/viewer"
+	if mixed && (viewer || api) && id != nil && id.UserID != "" && len(g.SubjectKey) < 32 {
+		return status(503)
+	}
+	if viewer {
+		e.Kind, e.Route = "viewer", "/_perchkit/viewer"
+		if method != "GET" && method != "HEAD" {
+			return status(405)
+		}
+		return g.visitor(a, id, share).viewer()
 	}
 	if api {
 		if a.Function == "" {
 			return status(404)
 		}
-		return g.invoke(ctx, r, a, rel, share, e.Actor)
+		return g.invoke(ctx, r, a, rel, share, id)
 	}
 	if method != "GET" && method != "HEAD" {
 		return status(405)
