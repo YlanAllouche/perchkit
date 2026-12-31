@@ -1,5 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ChevronDown, ShieldCheck } from 'lucide-react'
+import {
+  Activity,
+  ArrowLeft,
+  ChevronDown,
+  History,
+  LayoutGrid,
+  LayoutDashboard,
+  Mail,
+  Menu,
+  Monitor,
+  ScrollText,
+  ShieldCheck,
+  Users,
+  X,
+} from 'lucide-react'
 import logo from '../../favicon.svg'
 import { access, Mark, Profile } from './format'
 import type { App, User } from './model'
@@ -9,6 +23,17 @@ const globalTabs = ['Apps', 'Activity', 'Devices', 'Audit'] as const
 const appTabs = ['Overview', 'Activity', 'Releases', 'Shares', 'Devices', 'Audit'] as const
 export type View = (typeof globalTabs)[number] | (typeof appTabs)[number] | 'People'
 export type Navigate = (view: View, slug?: string) => void
+
+const icons = {
+  Apps: LayoutGrid,
+  Activity,
+  Devices: Monitor,
+  Audit: ScrollText,
+  Overview: LayoutDashboard,
+  Releases: History,
+  Shares: Mail,
+  People: Users,
+}
 
 function readRoute() {
   const params = new URLSearchParams(location.search)
@@ -128,6 +153,53 @@ export function Navigation({
     : user?.admin && !user.disabled
       ? [...globalTabs, 'People']
       : globalTabs
+  const drawer = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const desktop = window.matchMedia('(width > 645px)')
+    const close = () => drawer.current?.close()
+    desktop.addEventListener('change', close)
+    window.addEventListener('popstate', close)
+    return () => {
+      desktop.removeEventListener('change', close)
+      window.removeEventListener('popstate', close)
+    }
+  }, [])
+
+  const account = local ? (
+    <span className="meta">
+      <ShieldCheck size={16} />
+      Local · read only
+    </span>
+  ) : user ? (
+    <div className="account">
+      <Profile user={user} />
+      <span className="role">
+        {user.disabled ? 'Disabled' : user.admin ? 'Admin' : user.canCreate ? 'Creator' : 'Member'}
+      </span>
+    </div>
+  ) : (
+    <span className="meta">Private dashboard</span>
+  )
+  const navigation = (
+    <nav className="wrap" aria-label={active ? 'App' : 'Perch'}>
+      {tabs.map((t) => {
+        const Icon = icons[t]
+        return (
+          <button
+            key={t}
+            aria-current={view === t ? 'page' : undefined}
+            onClick={() => {
+              drawer.current?.close()
+              go(t)
+            }}
+          >
+            <Icon size={19} aria-hidden="true" />
+            {t}
+          </button>
+        )
+      })}
+    </nav>
+  )
   return (
     <header>
       <div className="wrap bar">
@@ -135,21 +207,16 @@ export function Navigation({
           <img width="42" height="42" src={logo} alt="" />
           Perchkit
         </div>
-        {local ? (
-          <span className="meta">
-            <ShieldCheck size={16} />
-            Local · read only
-          </span>
-        ) : user ? (
-          <div className="account">
-            <Profile user={user} />
-            <span className="role">
-              {user.disabled ? 'Disabled' : user.admin ? 'Admin' : user.canCreate ? 'Creator' : 'Member'}
-            </span>
-          </div>
-        ) : (
-          <span className="meta">Private dashboard</span>
-        )}
+        {account}
+        <button
+          className="menu-toggle"
+          aria-label="Open navigation"
+          aria-haspopup="dialog"
+          aria-controls="mobile-navigation"
+          onClick={() => drawer.current?.showModal()}
+        >
+          <Menu size={24} />
+        </button>
       </div>
       {active && (
         <div className="wrap scope">
@@ -166,16 +233,46 @@ export function Navigation({
           </button>
         </div>
       )}
-      <nav
-        className={'wrap ' + (active || tabs.length > 4 ? 'stack' : '')}
-        aria-label={active ? 'App' : 'Perch'}
+      {navigation}
+      <dialog
+        ref={drawer}
+        id="mobile-navigation"
+        className="drawer"
+        aria-label="Navigation"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) e.currentTarget.close()
+        }}
       >
-        {tabs.map((t) => (
-          <button key={t} aria-current={view === t ? 'page' : undefined} onClick={() => go(t)}>
-            {t}
-          </button>
-        ))}
-      </nav>
+        <div className="drawer-content">
+          <div className="wrap bar">
+            <strong className="pair">
+              {active && <Mark slug={active.slug} />}
+              {active?.slug ?? 'Navigation'}
+            </strong>
+            <button
+              className="menu-toggle"
+              aria-label="Close navigation"
+              onClick={() => drawer.current?.close()}
+            >
+              <X size={23} />
+            </button>
+          </div>
+          {active && (
+            <button
+              className="back"
+              onClick={() => {
+                drawer.current?.close()
+                go('Apps')
+              }}
+            >
+              <ArrowLeft size={17} />
+              All apps
+            </button>
+          )}
+          {navigation}
+          <div className="wrap drawer-account">{account}</div>
+        </div>
+      </dialog>
     </header>
   )
 }
