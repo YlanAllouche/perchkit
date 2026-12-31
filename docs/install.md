@@ -7,14 +7,14 @@ The CLI includes the dashboard. You can inspect deployment files locally without
 On x86-64 and ARM64, download the installer and inspect it before running it.
 
 ```sh
-curl -fsSLo install-perchkit.sh https://raw.githubusercontent.com/YlanAllouche/perchkit/v0.3.0/install.sh
+curl -fsSLo install-perchkit.sh https://raw.githubusercontent.com/YlanAllouche/perchkit/v0.4.0/install.sh
 cat install-perchkit.sh
 sh install-perchkit.sh
 export PATH="$HOME/.local/bin:$PATH"
 perchkit --version
 ```
 
-The installer uses curl and either sha256sum or shasum. It checks the binary against SHA256SUMS from the same [GitHub release](https://github.com/YlanAllouche/perchkit/releases/tag/v0.3.0) before replacing an existing CLI. This detects corrupt downloads. You still trust the publisher and GitHub. Set `PERCHKIT_INSTALL_DIR` to choose a different directory. No sudo is needed. To uninstall, remove the binary from that directory. Your profile and deployments remain.
+The installer uses curl and either sha256sum or shasum. It checks the binary against SHA256SUMS from the same [GitHub release](https://github.com/YlanAllouche/perchkit/releases/tag/v0.4.0) before replacing an existing CLI. This detects corrupt downloads. You still trust the publisher and GitHub. Set `PERCHKIT_INSTALL_DIR` to choose a different directory. No sudo is needed. To uninstall, remove the binary from that directory. Your profile and deployments remain.
 
 For a manual install, download the matching binary and SHA256SUMS from the release. Verify the file, then install it as `perchkit` in a directory on your PATH. From source, run `make cli` to build `bin/perchkit` with the web UI embedded. A plain Go build from a fresh checkout omits the UI.
 
