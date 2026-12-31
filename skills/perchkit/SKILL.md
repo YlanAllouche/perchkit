@@ -1,20 +1,45 @@
 ---
 name: perchkit
-description: Publish, update, share, inspect or roll back small sites and serverless apps with the installed Perchkit CLI. Use for “perch it”, “perchkit this”, or explicit Perchkit deployment and invitation requests.
+description: Publish, update, share, inspect or roll back sites and Lambda apps with the Perchkit CLI. Use for “perch it”, “perchkit this” and explicit Perchkit deployment, access or invitation requests.
 ---
 
-Use the active local profile. Never include its account, role, storage, credentials or tailnet settings in source files. Run `perchkit help` for the installed command set and `perchkit doctor --json` for a connectivity check. If the host lacks an installation or a working profile, report the specific missing dependency and still prepare and inspect the artifact locally where possible.
+## Check the target
 
-## Publish
+Run `perchkit --version` and `perchkit help`. The checkout’s `./bin/perchkit` may differ from the installed binary. Use the chosen binary consistently and prefer `--json` for results.
 
-1. Identify the artifact from the conversation. Prefer a single HTML file or a dedicated build-output directory. For an API, package the site with a project root containing `perchkit.json` and an optional `api/index.ts` exporting a Lambda handler. Serve links, asset URLs and API requests relative to the deployment directory.
-2. Reuse the existing app slug on updates. For a new app, suggest a short descriptive lowercase slug, check `perchkit list --json` and avoid collisions. Check the manifest and any build command before execution. Never run an untrusted build. Inspect `perchkit deploy PATH --name SLUG --no-build --dry-run --json` after building. Inspect what will be sent, exclude source trees, private files, secrets and unintended personal data. Never upload the surrounding workspace for a single file.
-3. New deployments default to **public** in the standard profile. Respect explicit visibility and local defaults. Use `--access link` for anyone with an invitation, `me` for the operator, `team --allow ID,ID` for selected identities, `tailnet` for allowed peers and `tailnet-link` for invited peers. A private hostname must already be advertised. For updates inspect `perchkit status SLUG --json` and preserve visibility unless a change was requested. Ask before publishing sensitive or ambiguously private material to the internet.
-4. Run `perchkit deploy PATH --name SLUG --no-build --json` with the chosen options. For repeat projects save portable name, output, API and build settings in the manifest when appropriate. Keep credentials and environment-specific values in the local profile.
-5. Use the returned URL. Check status, asset loading and relevant API behavior. A protected deployment should reject an unauthenticated request. Issue a link only for an intended share. Never consume a recipient's one-use link in a test. Report the live URL, audience, version, expiry and any verification limits. Do not claim success from a dry run.
+- **Direct AWS operator.** Check the active profile with `perchkit doctor --json`. The v0.1.0 installer supports this workflow and lacks `connect`, `whoami` and `mixed`.
+- **Creator over Tailscale.** For initial setup on a personal device, run `perchkit connect MANAGEMENT_HOST` with the supplied private address, for example `gateway.example.ts.net:9443`. Use a separate `PERCHKIT_CONFIG` path if an operator profile exists. Check `perchkit whoami --json` for identity and grants. AWS permissions stay on the gateway. Keep management off Funnel.
+- If blocked, report the missing capability and prepare the build locally where possible. Never substitute operator credentials, grant privileges or widen the audience to work around a denial.
 
-## Operate
+## Prepare the deployment
 
-- Create separate invitations with `perchkit share SLUG --recipient OPAQUE_REF --expires 7d --json`. Only share the secret URL with the intended operator. Do not transmit to third parties without explicit instructions. A bearer link identifies a grant. It cannot verify who is holding it.
-- Use `shares`, `revoke SLUG --id ID`, `activity`, `audit`, `stats`, `logs`, and `releases` to answer operational questions. Minimize device and identity details in summaries.
-- For rollback, use `perchkit rollback SLUG --version VERSION --json` and verify the URL. It preserves audience and application data. Removal disables routes and retains stored releases. Keep the scope to the applications and operations the user requested.
+1. Check `perchkit status SLUG --json` before updates. Preserve the slug, access, hostname, allowlist and expiry unless asked to change them. For a new app, use `perchkit list --json` to avoid collisions. Other owners’ apps and reserved names may be invisible. An admin must create apps with reserved data roles and can transfer ownership.
+2. Select a single HTML file, dedicated build output or project root with `perchkit.json`. Deploy the root to include an API such as `api/index.ts`. Use app-relative assets and calls such as `fetch('./api/time')`. Keep profiles, infrastructure settings and credentials out of the bundle.
+3. In a checkout, use `examples/welcome` for HTML, `examples/clock` for Lambda or `examples/rsvp` for one reply per invitation. For starters, run `node examples/create.mjs react NEW_DIR` to copy the Vite app and SDK with working relative imports. Choose `blog` or `birthday` instead for internet-facing mixed access. Check `docs/examples.md` for SDK imports and data-role prerequisites.
+4. Review the manifest and build scripts. A dry run executes configured builds unless skipped. After a trusted build, run `perchkit deploy PATH --name SLUG --no-build --dry-run --json` with the intended options. Inspect files and API code for secrets, private data and unintended source. A dry run cannot serve a preview or verify remote permissions. Management uploads are limited to 32 MiB including the archive overhead.
+
+## Choose visitor access
+
+New apps default to **public** for standard AWS operators and **me** for delegated creators. Check profile and manifest overrides. Set the intended audience on first deploy. Resolve ambiguous privacy requirements before publishing.
+
+| Visitors | Deploy options |
+| --- | --- |
+| Anyone online | `--access public` |
+| Anyone with a valid invitation | `--access link` |
+| App owner and configured private owners | `--access me` |
+| Owners and selected identities | `--access team --allow ID,ID` |
+| Peers with Tailscale Service access | `--access tailnet` |
+| Allowed peers with an invitation | `--access tailnet-link` |
+| Direct Tailscale visitors and internet guests | `--access mixed` with opt-in Funnel |
+
+Private apps use `/SLUG/` on a shared host or `/` with `--host SERVICE` on a preconfigured dedicated Tailscale Service. Only admins can set `--host` through management. Mixed apps use one shared Funnel hostname at `/SLUG/`. Their files are public. Share a browser origin only among mutually trusted publishers.
+
+Use `viewer()` from `sdk/client.mjs` for mixed UI hints. Authorize API actions in Lambda using `identity(event)` from `sdk/server.mjs`. A link identifies a grant, and a direct Tailscale connection may identify an account. Visitor and organizer roles confer no management permissions.
+
+## Publish, verify and operate
+
+- Publish the inspected build with the same options, dropping only `--dry-run`. Check the returned URL, assets, API reads and unauthorized access. For mixed apps, test guest and direct paths separately. Report audience, version, expiry and verification limits.
+- Issue separate links only when requested. `perchkit share SLUG --recipient OPAQUE_REF --expires 7d --json` sets an explicit deadline. Keep secrets out of logs and source. Deliver only as authorized. Never test with a recipient’s one-use link.
+- After a timeout, inspect status, releases or shares before retrying a write. Scope activity, audit, stats and logs to the requested app. Minimize personal details. Redemption counts cannot establish submission counts.
+- Use `perchkit revoke SLUG --id ID --json` for one invitation. Use `perchkit rollback SLUG --version VERSION --json` to restore code while preserving access and data. Verify afterward. `pause` and `resume` preserve invitations. Removal revokes them and requires an admin on the gateway. App data persists by default.
+- Only administer grants when explicitly requested. In a management admin session, check `users` for the verified Tailscale ID. `grant USER_ID --trust-shared-origin` permits creation by a trusted publisher. `revoke-creator USER_ID` stops creation but leaves ownership intact. `transfer SLUG --id USER_ID` changes ownership.

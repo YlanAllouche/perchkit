@@ -1,0 +1,31 @@
+# Perchkit
+
+> Deploy prebuilt sites and optional Lambda APIs to AWS with one CLI. Use CloudFront for public pages and invitation links, or Tailscale for private apps.
+
+Run `perchkit --version` and `perchkit help` first. The CLI supports a local AWS operator profile as well as `perchkit connect HOST`, `perchkit whoami` and optional `--access mixed`. Use the operator-supplied private Tailscale management address, such as `gateway.example.ts.net:9443`. The gateway uses operator IAM so creators need no AWS credentials.
+
+New operator deployments default to public unless overridden. Delegated creators default to private (`me`). A manifest or explicit flag can select a different audience. Check `perchkit status SLUG --json` before updating. Keep existing access unless asked to change it.
+
+Inspect trusted builds with `perchkit deploy PATH --no-build --dry-run --json` after building locally. A dry run lists the bundle without uploading or serving it. Use app-relative links and API requests. Never publish credentials or invitation secrets.
+
+## Start here
+
+- [Agent skill](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/skills/perchkit/SKILL.md) covers deployment, verification, sharing and rollback.
+- [Install](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/install.md) covers the released binary and source builds.
+- [Management](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/management.md) covers the creator workflow, owner permissions and the private dashboard API.
+- [App guide](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/apps.md) covers `perchkit.json`, build output and Lambda handlers.
+- [Visitor access](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/access.md) explains private Services and revocable invitations. An invitation identifies a grant. It cannot prove who holds the link.
+
+## Examples and SDK
+
+- [Examples](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/examples.md) cover the React + Vite starter and two mixed apps, blog and birthday. Mixed apps serve public files at `/slug/` on a shared Funnel hostname. Management stays private.
+- [Starter copier](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/examples/create.mjs) copies a project and its SDK imports with `node examples/create.mjs react NEW_DIR`, or choose `blog` or `birthday`.
+- [Browser SDK](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/sdk/client.mjs) provides `api()` for app-relative requests and `viewer()` for mixed apps.
+- [Lambda SDK](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/sdk/server.mjs) reads trusted identity and manages forms and records. Authorize writes and reports on the server. DynamoDB app data persists by default.
+
+## Operations
+
+- [Architecture](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/architecture.md) traces requests, build outputs and runtimes.
+- [Operator setup](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/setup.md) covers AWS resources, app data roles and Tailscale Services.
+- [Dashboard](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/dashboard.md) describes local and hosted access.
+- [Roadmap](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/ROADMAP.md) separates in-progress work from longer-term plans.

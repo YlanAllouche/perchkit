@@ -1,6 +1,6 @@
 # Visitor access and invitation links
 
-New apps are public by default unless your profile overrides it. A hard-to-guess path on a public site can still be opened by anyone. Select link access before publishing material meant for invitees. These settings control visitors. [Operator permissions](dashboard.md) are separate.
+New apps default to public for operators unless overridden. Delegated creators default to `me`. A hard-to-guess path on a public site can still be opened by anyone. Select link access before publishing material meant for invitees. These settings control visitors. [Operator permissions](dashboard.md) are separate.
 
 ## Choose an audience
 
@@ -12,8 +12,18 @@ New apps are public by default unless your profile overrides it. A hard-to-guess
 | team | Approved identities plus owners | Private /name/ |
 | tailnet | Peers with service access | Private /name/ |
 | tailnet-link | Allowed peers with a grant | Private /name/ |
+| mixed | Anyone, with optional Tailscale identity or invitation | Node /name/ via Funnel or direct Tailscale |
+
+Mixed access exposes the page to everyone. An app's Lambda decides which actions require a verified organizer or invitation. See the [examples](examples.md) and [gateway setup](setup.md).
 
 Use `--access` at deployment, or `perchkit access NAME --access MODE` afterward. Use `--allow alice@example.org,bob@example.org` for team access. The optional private host supports `--host SERVICE` when mapped to that app. Existing apps retain their current audience when updated. A conflicting manifest requires an explicit override. There is no public directory.
+
+## What expires?
+
+- App data and answers persist by default. An access deadline stops visits without deleting answers.
+- CLI invitations have no expiry and allow unlimited redemptions unless you pass `--expires` or `--max-uses`. The optional JavaScript invitation helper defaults to seven days.
+- Opening the invitation page costs no use. Selecting **Open invitation** starts a session for up to 12 hours and counts as one use. Revocation and earlier expiry still apply.
+- Response limits are independent. In the RSVP example, **Check again** reads the existing answer after a failed request. A second answer cannot overwrite the first.
 
 ## A personalized invitation
 
