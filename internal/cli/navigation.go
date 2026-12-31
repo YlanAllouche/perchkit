@@ -54,10 +54,10 @@ func parseNav(message, id string, ms int64) (model.Event, bool) {
 	}
 	var nav struct {
 		Slug, Version, Browser, OS string
-		Status                     int
+		Status, ReleaseNumber      int
 	}
 	if json.Unmarshal([]byte(data), &nav) != nil || !deploy.ValidSlug(nav.Slug) {
 		return model.Event{}, false
 	}
-	return model.Event{Slug: nav.Slug, Version: nav.Version, Status: nav.Status, OS: nav.OS, Browser: nav.Browser, ID: id, At: ms / 1000, Kind: "navigation", Method: "GET", Route: "/"}, true
+	return model.Event{Slug: nav.Slug, Version: nav.Version, ReleaseNumber: nav.ReleaseNumber, Status: nav.Status, OS: nav.OS, Browser: nav.Browser, ID: id, At: ms / 1000, Kind: "navigation", Method: "GET", Route: "/"}, true
 }

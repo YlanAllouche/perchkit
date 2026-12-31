@@ -178,17 +178,7 @@ func (c *client) execute(ctx context.Context, cmd, slug string, b *deploy.Bundle
 		}
 		return map[string]any{"ok": true, "caller": c.actor, "region": c.Region, "url": publicURL, "defaultAccess": c.DefaultAccess}, nil
 	case "list":
-		apps, err := c.visibleApps(ctx)
-		if err != nil {
-			return nil, err
-		}
-		index := releaseIndex{}
-		for i, app := range apps {
-			if err := index.resolve(ctx, c, app.Slug, app.Version, &apps[i].ReleaseNumber); err != nil {
-				return nil, err
-			}
-		}
-		return apps, nil
+		return c.visibleApps(ctx)
 	case "releases":
 		if c.admin() {
 			return c.releases(ctx, slug)
@@ -240,8 +230,7 @@ func (c *client) execute(ctx context.Context, cmd, slug string, b *deploy.Bundle
 		}
 		return next, c.record(ctx, next, cmd, "")
 	case "status":
-		err := releaseIndex{}.resolve(ctx, c, a.Slug, a.Version, &a.ReleaseNumber)
-		return a, err
+		return a, nil
 	case "open":
 		return a, openApp(ctx, a)
 	case "share":
@@ -353,11 +342,10 @@ func (c *client) activity(ctx context.Context, slug, cmd string, o options) (any
 	if len(events) > limit {
 		events = events[:limit]
 	}
-	if cmd != "stats" {
-		index := releaseIndex{}
+	if cmd == "activity" {
 		labels := make(map[string]map[string]string)
 		for i, event := range events {
-			if event.ShareID != "" && cmd == "activity" {
+			if event.ShareID != "" {
 				if labels[event.Slug] == nil {
 					grants, err := c.Shares(ctx, event.Slug)
 					if err != nil {
@@ -369,9 +357,6 @@ func (c *client) activity(ctx context.Context, slug, cmd string, o options) (any
 					}
 				}
 				events[i].ShareLabel = labels[event.Slug][event.ShareID]
-			}
-			if err := index.resolve(ctx, c, event.Slug, event.Version, &events[i].ReleaseNumber); err != nil {
-				return nil, err
 			}
 		}
 	}

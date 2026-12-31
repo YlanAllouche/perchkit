@@ -10,7 +10,7 @@ New apps default to public for operators unless overridden. Delegated creators d
 | link | Anyone with a valid invitation | /name/ with Funnel or /s/name/ on CloudFront |
 | me | Configured owner identities | Private /name/ |
 | team | Approved identities plus owners | Private /name/ |
-| tailnet | Peers with service access | Private /name/ |
+| tailnet | Peers with node access | Private /name/ |
 | tailnet-link | Allowed peers with a grant | Private /name/ |
 | mixed | Anyone, with optional Tailscale identity or invitation | Node /name/ via Funnel or direct Tailscale |
 
@@ -27,9 +27,9 @@ Use `--access` at deployment, or `perchkit access NAME --access MODE` afterward.
 
 ## Short links
 
-New invitations use `/name/i#<secret>` with a 22-character random fragment. The grant ID used by the app, audit trail and revocation stays out of the link. Opening the page removes the fragment from browser history. Only the explicit confirmation sends the secret to the gateway. Keep the full link private.
+Invitations use `/name/i#<secret>` with a 22-character random fragment. The grant ID used by the app, audit trail and revocation stays out of the link. Opening the page removes the fragment from browser history. Only the explicit confirmation sends the secret to the gateway. Keep the full link private.
 
-Upgrade the serving gateways before issuing new links. Existing `_open#invite=…` links continue to work under their original access rules at the same app address. Reserve `i` and `_open` at the app root for invitations.
+Reserve `i` at the app root for invitations.
 
 ## A personalized invitation
 

@@ -76,4 +76,4 @@ Use a harmless public welcome page first and test from outside the tailnet. Use 
 
 ## Scope and sequencing
 
-This is the target architecture. See README for implemented commands and deployment limitations. Dedicated public domains and certificate management belong on the roadmap. The first public deployment uses the AWS-assigned CloudFront hostname. Private hostnames may use Tailscale Services. Use a loopback operator dashboard and an optional Go tailnet process to avoid idle VM fees for public hosting. Keep private configuration in a local Git repository for later migration to a private GitLab.
+This is the target architecture. See README for implemented commands and deployment limitations. Dedicated public domains and certificate management belong on the roadmap. The first public deployment uses the AWS-assigned CloudFront hostname. Each private hostname uses a tsnet node. Use a loopback operator dashboard and an optional Go tailnet process to avoid idle VM fees for public hosting. Keep private configuration in a local Git repository for later migration to a private GitLab.

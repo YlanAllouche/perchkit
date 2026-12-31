@@ -7,7 +7,7 @@ description: Publish, update, share, inspect or roll back sites and Lambda apps 
 
 Run `perchkit --version` and `perchkit help`. The checkout’s `./bin/perchkit` may differ from the installed binary. Use the chosen binary consistently and prefer `--json` for results.
 
-- **Direct AWS operator.** Check the active profile with `perchkit doctor --json`. The v0.1.0 installer supports this workflow and lacks `connect`, `whoami` and `mixed`.
+- **Direct AWS operator.** Check the active profile with `perchkit doctor --json`.
 - **Creator over Tailscale.** For initial setup on a personal device, run `perchkit connect MANAGEMENT_HOST` with the supplied private address, for example `admin.example.ts.net`. Use a separate `PERCHKIT_CONFIG` path if an operator profile exists. Check `perchkit whoami --json` for identity and grants. AWS permissions stay on the gateway. Keep management off Funnel.
 - If blocked, report the missing capability and prepare the build locally where possible. Never substitute operator credentials, grant privileges or widen the audience to work around a denial.
 

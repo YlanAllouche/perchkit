@@ -133,8 +133,7 @@ func (c *client) configure(a *model.App, access string, o options) error {
 		}
 		a.ExpiresAt = t
 	}
-	// Persist routing separately from audience. An old CloudFront app stays
-	// on its original path until the operator explicitly updates it.
+	// Delivery route and visitor audience are independent.
 	a.Funnel = c.MixedURL != "" && (a.Access == "public" || a.Access == "link" || a.Access == "mixed")
 	if cloudFrontFiles(*a) {
 		if o["spa"] != "" {

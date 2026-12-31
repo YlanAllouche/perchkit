@@ -35,7 +35,7 @@ func TestPrivateAdapter(t *testing.T) {
 	req.Header.Set("Origin", "https://apps.example.test")
 	req.Header.Set("Tailscale-User-Login", "owner@example.com")
 	w := httptest.NewRecorder()
-	id := &gateway.Identity{Node: "tagged", Name: "infra", Service: "apps"}
+	id := &gateway.Identity{Node: "tagged", Name: "infra", Host: "apps"}
 	respond(w, req, g, id)
 	if w.Code != http.StatusNotFound || f.event.Actor != "" {
 		t.Fatal("spoofed owner")

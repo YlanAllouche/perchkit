@@ -97,7 +97,7 @@ func (c *client) releases(ctx context.Context, slug string) ([]model.App, error)
 			out = append(out, a)
 		}
 	}
-	numberReleases(out)
+	sort.Slice(out, func(i, j int) bool { return out[i].ReleaseNumber > out[j].ReleaseNumber })
 	return out, nil
 }
 
@@ -153,7 +153,7 @@ func (c *client) stage(ctx context.Context, b *deploy.Bundle, a model.App) error
 	for _, f := range b.Files {
 		key := "releases/" + a.Slug + "/" + a.Version + "/" + f.Path
 		if _, err := c.files.PutObject(ctx, &s3.PutObjectInput{Bucket: &c.Bucket, Key: &key, Body: bytes.NewReader(f.Data), ContentType: &f.ContentType,
-			CacheControl: aws.String("no-store"), Metadata: map[string]string{"sha256": f.SHA256, "perchkit-app": a.Slug, "perchkit-version": a.Version}, IfNoneMatch: aws.String("*")}); err != nil {
+			CacheControl: aws.String("no-store"), Metadata: map[string]string{"sha256": f.SHA256, "perchkit-app": a.Slug, "perchkit-version": a.Version, "perchkit-release": fmt.Sprint(a.ReleaseNumber)}, IfNoneMatch: aws.String("*")}); err != nil {
 			return err
 		}
 	}

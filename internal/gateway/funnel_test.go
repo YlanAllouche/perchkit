@@ -25,8 +25,8 @@ func TestFunnelAudiences(t *testing.T) {
 					if g.ServeMixed(ctx, page, id).StatusCode != 404 || g.ServeMixed(ctx, api, id).StatusCode != 404 {
 						t.Fatal("invitation gate bypassed")
 					}
-					open := request("POST", "/party/_open")
-					open.Body = `{"token":"grant-id.invitation-secret"}`
+					open := request("POST", "/party/i")
+					open.Body = `{"token":"` + testFragment + `"}`
 					if got := g.ServeMixed(ctx, open, id); got.StatusCode != 204 || len(got.Cookies) != 1 {
 						t.Fatal(got)
 					}

@@ -46,7 +46,7 @@ type Gateway struct {
 // UserID is the stable user ID and must be empty for tagged peers.
 type Identity struct {
 	UserID, Login, Node, Name, OS string
-	Service, Mount                string
+	Host, Mount                   string
 }
 
 func (id *Identity) matches(allowed []string) bool {
@@ -70,7 +70,7 @@ func (g *Gateway) allowed(a model.App, id *Identity, shared, mixed bool) bool {
 	if id == nil {
 		return shared && a.Access == "link" || !shared && a.Access == "public"
 	}
-	if id.Node == "" || id.Mount != "" && a.Host != id.Service || id.Mount == "" && a.Host != "" {
+	if id.Node == "" || id.Mount != "" && a.Host != id.Host || id.Mount == "" && a.Host != "" {
 		return false
 	}
 	owner := id.UserID != "" && id.UserID == a.OwnerID || id.matches(g.Owners)
@@ -146,7 +146,7 @@ func (g *Gateway) Serve(ctx context.Context, r Request, id *Identity) (out Respo
 // Pass nil for public Funnel traffic. A direct tailnet peer must have a resolved
 // node ID. Never fall back to this handler on other listeners.
 func (g *Gateway) ServeMixed(ctx context.Context, r Request, id *Identity) Response {
-	if id != nil && (id.Node == "" || id.Mount != "" || id.Service != "") {
+	if id != nil && (id.Node == "" || id.Mount != "" || id.Host != "") {
 		return status(404)
 	}
 	return g.serve(ctx, r, id, true)
@@ -172,7 +172,7 @@ func (g *Gateway) serve(ctx context.Context, r Request, id *Identity, mixed bool
 		return status(404)
 	}
 	invites := a.Access == "link" || a.Access == "tailnet-link" || a.Access == "mixed"
-	landingPage := invites && (rel == "i" || rel == "_open")
+	landingPage := invites && rel == "i"
 	e := model.Event{Slug: slug, Version: a.Version, ReleaseNumber: a.ReleaseNumber, Kind: "asset", At: start.Unix(), Method: method, Route: "/asset"}
 	if api {
 		e.Kind = "api"
