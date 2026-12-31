@@ -172,7 +172,7 @@ func (g *Gateway) serve(ctx context.Context, r Request, id *Identity, mixed bool
 		return status(404)
 	}
 	invites := a.Access == "link" || a.Access == "tailnet-link" || a.Access == "mixed"
-	landingPage := invites && (rel == "i" || rel == "_open")
+	landingPage := invites && rel == "i"
 	e := model.Event{Slug: slug, Version: a.Version, ReleaseNumber: a.ReleaseNumber, Kind: "asset", At: start.Unix(), Method: method, Route: "/asset"}
 	if api {
 		e.Kind = "api"

@@ -8,7 +8,6 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/YlanAllouche/perchkit/internal/model"
@@ -172,14 +171,7 @@ func (s *Store) Revoke(ctx context.Context, slug, id string) error {
 
 const SessionSeconds = 12 * 60 * 60
 
-// invitationID accepts old ID.secret links as well as compact fragments.
 func invitationID(token string) string {
-	if id, secret, ok := strings.Cut(token, "."); ok {
-		if id == "" || len(id) > 96 || len(secret) < 20 || len(secret) > 128 {
-			return ""
-		}
-		return id
-	}
 	if len(token) != 22 {
 		return ""
 	}

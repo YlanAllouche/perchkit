@@ -32,15 +32,14 @@ button:disabled{opacity:.6}
 <p id="message" role="status">Open this link to start your private session.</p>
 <button type="button" id="redeem">Open invitation →</button></main>
 <script>
-const fragment = location.hash.slice(1);
-const token = /^[A-Za-z0-9_-]{22}$/.test(fragment) ? fragment : new URLSearchParams(fragment).get('invite');
+const token = location.hash.slice(1);
 history.replaceState(null, '', location.pathname);
 const button = document.getElementById('redeem');
 function denied(){
  button.disabled = true;
  document.getElementById('message').textContent = 'This invitation is unavailable. Request a new link from the sender.';
 }
-if (!token) denied();
+if (!/^[A-Za-z0-9_-]{22}$/.test(token)) denied();
 button.onclick = async () => {
  button.disabled = true;
  try {

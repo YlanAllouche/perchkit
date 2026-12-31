@@ -41,7 +41,7 @@ const testFragment = "AAECAwQFBgcICQoLDA0ODw"
 
 func (f *fixture) Redeem(_ context.Context, slug, token string) (string, string, error) {
 	f.redeemed++
-	if f.revoked || slug != "party" || (token != "grant-id.invitation-secret" && token != testFragment) {
+	if f.revoked || slug != "party" || token != testFragment {
 		return "", "", store.ErrNotFound
 	}
 	return "session-value", "grant-id", nil
@@ -142,7 +142,7 @@ func TestInvitationLifecycle(t *testing.T) {
 		}
 		return out
 	}
-	open := request("GET", "/s/party/_open")
+	open := request("GET", "/s/party/i")
 	if serve(open).StatusCode != 200 || f.redeemed != 0 {
 		t.Fatal("preview consumed invite")
 	}
@@ -151,7 +151,7 @@ func TestInvitationLifecycle(t *testing.T) {
 		t.Fatal("no session")
 	}
 	open.RequestContext.HTTP.Method = "POST"
-	open.Body = base64.StdEncoding.EncodeToString([]byte(`{"token":"grant-id.invitation-secret"}`))
+	open.Body = base64.StdEncoding.EncodeToString([]byte(`{"token":"` + testFragment + `"}`))
 	open.IsBase64Encoded = true
 	open.Headers["origin"] = "https://evil.example"
 	if serve(open).StatusCode != 403 || f.redeemed != 0 {
@@ -194,7 +194,7 @@ func TestInvitationLifecycle(t *testing.T) {
 		}
 	}
 	checkClean(f.invoked, "origin-only", "session-value", "spoof", "192.0.2.1")
-	checkClean(f.recorded, "origin-only", "session-value", "spoof", "body-secret", "query-secret", "guest-id", "invitation-secret")
+	checkClean(f.recorded, "origin-only", "session-value", "spoof", "body-secret", "query-secret", "guest-id", testFragment)
 	f.revoked = true
 	if serve(api).StatusCode != 404 || f.sessions != 2 {
 		t.Fatal("session survived revocation")

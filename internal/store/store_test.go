@@ -73,29 +73,18 @@ func TestShareDigestAndAtomicSession(t *testing.T) {
 	}
 }
 
-func TestInvitationCompatibility(t *testing.T) {
-	const legacy = "old-id.old-secret-at-least-twenty"
-	var calls int
+func TestRejectInvalidInvitation(t *testing.T) {
 	s := testStore(func(op, body string) string {
-		calls++
-		if !strings.HasSuffix(op, ".TransactWriteItems") || !strings.Contains(body, "SHARE#old-id") ||
-			!strings.Contains(body, digest(legacy)) || strings.Contains(body, "old-secret") {
-			t.Fatal("incorrect legacy lookup")
-		}
+		t.Fatal("malformed fragments reached the database")
 		return "{}"
 	})
-	if session, id, err := s.Redeem(t.Context(), "party", legacy); err != nil || session == "" || id != "old-id" {
-		t.Fatal("failed to redeem an old link")
-	}
-	for _, token := range []string{"", "short", "id.tiny", "g_" + digest(legacy), strings.Repeat("!", 22), strings.Repeat("A", 21) + "B"} {
+	for _, token := range []string{"", "short", "id.secret-at-least-twenty", "g_" + digest("secret"), strings.Repeat("!", 22), strings.Repeat("A", 21) + "B"} {
 		if _, id, err := s.Redeem(t.Context(), "party", token); !errors.Is(err, ErrNotFound) || id != "" {
 			t.Fatal("accepted malformed fragment or public grant ID")
 		}
 	}
-	if calls != 1 {
-		t.Fatal("malformed fragments reached the database")
-	}
 }
+
 func TestSessionExpiryAndRevocation(t *testing.T) {
 	now := time.Now().Unix()
 	for _, c := range []struct {

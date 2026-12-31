@@ -40,7 +40,7 @@ func TestMixedListenerIsExplicit(t *testing.T) {
 			t.Fatal("accepted incomplete or private service identity on mixed ingress")
 		}
 	}
-	for _, p := range []string{"/", "/s/party/", "/party/../party/", "/party/%2fapi", "/party//_open", "/party/%2e./_perchkit/viewer"} {
+	for _, p := range []string{"/", "/s/party/", "/party/../party/", "/party/%2fapi", "/party//i", "/party/%2e./_perchkit/viewer"} {
 		if got := g.ServeMixed(t.Context(), request("GET", p), nil); got.StatusCode != 404 {
 			t.Errorf("unexpected path allowed: %s", p)
 		}
@@ -55,7 +55,7 @@ func TestMixedListenerIsExplicit(t *testing.T) {
 		t.Fatal("expired mixed app accessible")
 	}
 	f.app.ExpiresAt = 0
-	open := request("POST", "/party/_open")
+	open := request("POST", "/party/i")
 	for _, mode := range []string{"public", "link", "me", "team", "tailnet", "tailnet-link", "unknown"} {
 		f.app.Access = mode
 		for _, id := range []*Identity{nil, direct} {
@@ -131,8 +131,8 @@ func TestMixedIdentity(t *testing.T) {
 
 func TestMixedInvitation(t *testing.T) {
 	g, f := mixedSample()
-	r := request("POST", "/party/_open")
-	r.Body = `{"token":"grant-id.invitation-secret"}`
+	r := request("POST", "/party/i")
+	r.Body = `{"token":"` + testFragment + `"}`
 	for _, origin := range []string{"", "null", "https://other.example.com"} {
 		r.Headers["origin"] = origin
 		if g.ServeMixed(t.Context(), r, nil).StatusCode != 403 || f.redeemed != 0 {
