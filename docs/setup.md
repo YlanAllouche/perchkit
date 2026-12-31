@@ -73,3 +73,32 @@ Run `python3 scripts/check-invitation.py` only against a test deployment of the 
 Set static_activity to false in Terraform to omit public HTML analytics. For dynamic activity set PERCHKIT_ANALYTICS=off in the gateway environment. Reinstall the profile after infrastructure output changes. Records expire using DynamoDB TTL after 30 days for requests and 365 days for audit events. Expiry checks happen on access. CloudFront logs may be delayed or omitted. No application telemetry is sent to the project maintainers.
 
 To decommission, disable publication and stop private hosts. Inventory Lambda versions and release prefixes, export any required data, then explicitly remove retained functions, log groups and bucket contents when ready. Review a Terraform destroy plan before deleting the platform. Remove operator trust, service host approval and local credentials separately.
+
+## Host the private management API and dashboard
+
+Build the dashboard before compiling the gateway so the static UI is embedded. For an ARM64 Linux instance run the following from a release checkout.
+
+```sh
+make dashboard
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o bin/perchkit-tailnet ./cmd/tailnet
+```
+
+Start with the private gateway settings above. Set `PERCHKIT_NODE` to the desired node name, `PERCHKIT_MANAGEMENT_PROFILE` to an absolute path to a private operator JSON profile and `PERCHKIT_ADMINS` to a comma-separated list of numeric Tailscale user IDs. For EC2 use the Terraform profile output without a workstation's `awsProfile`. Attach a dedicated instance role with the operator policy and, if configured, budget read access. Require IMDSv2. The visitor-only policy cannot publish. Never attach the operator role to application Lambdas. Run the gateway under its own OS user, keep its state directory on encrypted persistent storage, and enable automatic restart.
+
+Allow intended users to reach the node on TCP 9443 in the tailnet policy. Open `https://gateway.example.ts.net:9443/` using the actual node name or follow the [management guide](management.md). The CLI and hosted dashboard use the same private API. The listener checks the destination, looks up the actual source with WhoIs and requires an untagged personal device for management. Keep the management API off public proxies. Builds run on the creator's machine. Shared app origins require mutual trust.
+
+### Optional public and private visitors at one address
+
+Use this only for applications intended to be reachable from the internet. Permit Funnel for the selected gateway node in your Tailscale policy. Set `mixedUrl` in the deployment profiles to its HTTPS node origin, without a path or port. Create a private key once, keep it outside the repository, and back it up with the node state. Replacing it changes the app-scoped visitor identifiers.
+
+```sh
+umask 077
+test -e "$TS_STATE_DIR/subject.key" || openssl rand -out "$TS_STATE_DIR/subject.key" 32
+export PERCHKIT_SUBJECT_KEY_FILE="$TS_STATE_DIR/subject.key"
+export PERCHKIT_FUNNEL=on
+export PERCHKIT_ORGANIZERS='{"blog":["12345"],"birthday":["12345"]}'
+```
+
+Restart the gateway. Only `mixed` apps use the node's HTTPS port 443. The listener for internet visitors accepts Funnel connections only. A separate listener accepts direct tailnet peers and resolves them with WhoIs. Both use the same URL. Use verified numeric IDs in the optional organizer map. App owners also have organizer access on direct personal connections. Verify the anonymous path from outside the tailnet and check authorization on the actual API, including a rejected write. Keep the private management port separate.
+
+One host is a single failure point for mixed apps, management and tailnet routes. CloudFront sites and internet invitations continue independently. To migrate a host, enroll a new tagged instance, approve its existing Service advertisements, verify the new host and both audiences, then retire the old gateway. Do not run two machines on a copy of the same node state.
