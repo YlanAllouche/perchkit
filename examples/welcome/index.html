@@ -32,16 +32,21 @@
         justify-content: space-between;
         gap: 1em;
       }
-      header {
-        font-weight: 760;
-        font-size: 22px;
-        letter-spacing: -1px;
-      }
       .name,
       a {
         display: inline-flex;
         align-items: center;
         gap: 10px;
+      }
+      .name {
+        font: 800 clamp(18px, 5vw, 28px) / 1 system-ui, sans-serif;
+        color: #532941;
+        letter-spacing: -0.04em;
+        gap: calc(9em / 28);
+      }
+      .name svg {
+        width: calc(48em / 28);
+        height: auto;
       }
       a {
         color: inherit;
@@ -138,10 +143,15 @@
     <div class="page">
       <header>
         <div class="name">
-          <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-            <path fill="#126953" d="M1 30 9 13H2Q10 11 15 4Q22 -3 27 6L32 10H26Q25 24 12 24L9 30Z" />
-            <circle cx="22" cy="7" r="1.6" fill="white" /></svg
-          >Perchkit
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="48" height="48" aria-hidden="true">
+            <title>Perchkit</title>
+            <circle cx="39" cy="20" r="18" fill="#FFCA8A"/>
+            <path fill="#532941" d="M3 47 17 28C28 12 30 7 40 7Q51 7 54 17L63 21 53 24Q51 47 27 47H21L8 56l4-11Z"/>
+            <path fill="#EB7353" d="M17 36Q27 18 41 25 35 39 17 36Z"/>
+            <circle cx="44" cy="16" r="2.7" fill="#FFF6ED"/>
+            <path d="M18 54H57 M30 46v8 M38 46v8" fill="none" stroke="#532941" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.3"/>
+          </svg>
+          Perchkit
         </div>
         <a href="https://github.com/YlanAllouche/perchkit"
           >View on GitHub <span aria-hidden="true">↗</span></a
