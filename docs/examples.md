@@ -35,7 +35,7 @@ The button calls `./api/time` and displays the server time in your locale. Vite'
 node examples/create.mjs invite invite
 perchkit deploy invite --dry-run
 perchkit deploy invite
-perchkit share invite --display-name Alex --recipient guest-1
+perchkit share invite --display-name Alex
 ```
 
 Open the secret link and confirm the invitation to see “Welcome, Alex!” This app requires an invitation even for the owner. The [handler](../examples/invite/api/index.mjs) checks the grant and returns only the name. Without a display name the page says “Welcome!” Anyone with the link can see the greeting. The link identifies an invitation, so a forwarded copy gives the same greeting.
@@ -68,12 +68,12 @@ Visit the same URL from outside the tailnet to read published articles. The Lamb
 node examples/create.mjs birthday birthday
 perchkit deploy birthday --dry-run
 perchkit deploy birthday
-perchkit share birthday --display-name Alex --recipient guest-1 --expires 7d
+perchkit share birthday --display-name Alex --expires 7d
 ```
 
 After redemption, the birthday API reads `identity(event).displayName` from the verified grant. The guest page uses text content to show “Welcome, Alex!” and falls back to a generic heading when no name was set. Organizers see the guest list instead.
 
-The printed invitation URL is secret. Issue a separate link for each guest, using opaque recipient references. Open a test link in a non-organizer browser and reply. Reopen the same link on another device to see confirmation. The gateway identifies the link holder by grant. Forwarding a link lets another person use the same slot. A new link creates a new slot, even for the same recipient.
+The printed invitation URL is secret. Issue a separate link for each guest. The birthday app saves the invitation name with each new reply for the organizer list. Use `--recipient` only if you need to associate an invitation with an existing record. Older replies without a name still show their recipient reference if present. Open a test link in a non-organizer browser and reply. Reopen the same link on another device to see confirmation. The gateway identifies the link holder by grant. Forwarding a link lets another person use the same slot. A new link creates a new slot, even for the same recipient.
 
 An organizer sees replies and counts, with a **More replies** button for additional pages. The guest sees only whether an answer exists. The browser's **Check again** button reads the result after a network failure. The Lambda uses a conditional write so two racing requests cannot both save. Revoking a link or letting it expire leaves the saved record intact.
 

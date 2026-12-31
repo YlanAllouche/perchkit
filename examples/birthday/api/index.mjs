@@ -14,7 +14,11 @@ export async function attendance(event, db) {
     const page = await replies.list({ after })
     return json(200, {
       view: 'organizer',
-      replies: page.items.map(({ value }) => ({ recipient: value.recipient, attending: value.fields.attending })),
+      replies: page.items.map(({ value }) => ({
+        recipient: value.recipient,
+        displayName: value.fields.displayName,
+        attending: value.fields.attending,
+      })),
       next: page.next,
     })
   }
@@ -33,7 +37,8 @@ export async function attendance(event, db) {
   const input = readObject(event, 512)
   if (typeof input?.attending !== 'boolean') return json(400, {})
   if (input.slot !== slot) return json(412, {})
-  await replies.submit(visitor, { attending: input.attending })
+  // Save the name on the verified invitation with this reply, never a name from the browser.
+  await replies.submit(visitor, { attending: input.attending, displayName: visitor.displayName || undefined })
   // Identical response for a retry or a conflicting second answer.
   return json(200, { answered: true })
 }

@@ -33,7 +33,7 @@ async function check(attending) {
         const answer = document.createElement('b')
         answer.textContent = reply.attending ? 'Coming' : 'Declined'
         if (reply.attending) yes++
-        row.append(reply.recipient || 'Unlabelled guest', answer)
+        row.append(reply.displayName || reply.recipient || 'Unlabelled guest', answer)
         list.append(row)
       }
       next = page.next
