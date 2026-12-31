@@ -51,3 +51,7 @@ cp -R skills/perchkit "$HOME/.codex/skills/"
 ```
 
 Restart your agent session. In a project, ask it to “Perch it” or “Perch it with an invite link”. Review what will be published before sharing a URL.
+
+## Maintainer release checklist
+
+From a clean release checkout, set the default version in [install.sh](../install.sh) and update the pinned examples and [installer test](../scripts/test-install.sh). Run `make dashboard test` and `scripts/package.sh vX.Y.Z` on Linux or macOS. Verify the four binaries in `bin/release` against SHA256SUMS. Test the native binary with `--version`, a dry run and the dashboard. Publish the four binaries and checksum file together on the corresponding GitHub release. Test a fresh install into a temporary directory before announcing the release.
