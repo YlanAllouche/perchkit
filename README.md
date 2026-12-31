@@ -1,68 +1,120 @@
 # <img src="favicon.svg" align="left" width="88" alt=""> Perchkit
 
-**Deploy sites and apps to AWS from a single CLI binary.** &ensp; [Get started](docs/install.md) · [Agent skill](skills/perchkit/SKILL.md) · [Dashboard](docs/dashboard.md)
+**Deploy static sites and Lambda apps to AWS from one CLI binary. Give private apps their own Tailscale hostnames.**
 
-Set up Perchkit once in your AWS account. Each deploy gives you a stable URL, with CloudFront serving static files from S3 and Lambda running your API if you have one.
+## How it works
 
-| [A static page](examples/welcome) | [A page with an API](examples/clock) | [An invitation with RSVP](examples/rsvp) |
-| --- | --- | --- |
-| [![Illustrated welcome page](docs/images/welcome.png)](docs/images/welcome.png) | [![Clock using Lambda time](docs/images/clock.png)](docs/images/clock.png) | [![Garden supper invitation](docs/images/rsvp.png)](docs/images/rsvp.png) |
+[Set up Perchkit](docs/setup.md) once in your AWS account. Deploy an HTML file or a folder and the CLI prints its URL. Deploy again under the same name to update the app.
 
-## Try it locally
+**New apps are public by default** unless your profile overrides it. Share a public URL, issue a revocable [invite link](docs/access.md), or restrict access to Tailscale. Updates keep the existing audience unless you change it.
 
-Install the [CLI](docs/install.md) on Linux or macOS. The local preview needs no AWS credentials.
+<picture>
+  <source media="(max-width: 635px)" srcset="docs/images/visitors-phone.svg">
+  <img src="docs/images/visitors.svg" alt="CloudFront serves public pages and invitation links. An online Tailscale host checks private access, optionally requiring an invitation too. A private app can use a shared path or a dedicated hostname.">
+</picture>
+
+Public apps share a CloudFront hostname. Only put apps you trust together on the same browser origin. Private apps need a [Tailscale gateway](docs/setup.md#optional-tailnet-gateway) that stays online.
+
+## Publish a page
+
+### 1. Install the CLI
+
+On Linux or macOS, download and run the [installer](docs/install.md).
 
 ```sh
 curl -fsSLo install-perchkit.sh https://raw.githubusercontent.com/YlanAllouche/perchkit/v0.1.0/install.sh
 sh install-perchkit.sh
 export PATH="$HOME/.local/bin:$PATH"
-
-mkdir hello-perch
-echo '<h1>Hello from Perchkit</h1>' > hello-perch/index.html
-perchkit deploy hello-perch --dry-run
 ```
 
-## Publish your first site
+### 2. Create a page
 
-One operator [sets up the platform](docs/setup.md) and configures an AWS profile. Then deploy from your project and open the dashboard.
+The filename sets the app name. Use a fresh name for each example to avoid replacing an existing app.
+
+```sh
+printf '%s\n' '<h1>Hello from Perchkit</h1>' > hello-perch.html
+```
+
+### 3. Check what will ship
+
+```sh
+perchkit deploy hello-perch.html --dry-run
+```
+
+The dry run lists the files locally without AWS credentials. It uploads nothing and starts no preview server. To see this page, open `hello-perch.html` in your browser. For projects with a build command, add `--no-build` to skip it.
+
+### 4. Publish
+
+Once you [configure your profile and sign in to AWS](docs/install.md#publish), check your connection and publish the page for anyone to read.
 
 ```sh
 perchkit doctor
-perchkit deploy hello-perch
-perchkit dashboard
+perchkit deploy hello-perch.html --access public
 ```
 
-**New apps are public by default.** Use `--access link` on the first deploy for [revocable invitations](docs/access.md). Choose `--access me` for owner-only access with a configured Tailscale host. Updates preserve the existing audience. Only share a hostname between apps you trust with the same browser origin.
+Open the URL ending in `/hello-perch/`. Edit the file and repeat the deploy command to update the same URL.
 
-## From a build folder or a conversation
+## Common use cases
 
-Already have a site in `dist`? Run `perchkit deploy ./dist --name my-app`. Repeat the command to update the same URL. With the [Perchkit skill](skills/perchkit/SKILL.md) configured in your coding agent, you can also ask in plain language.
+### Send a draft for review
 
-> Hey Claude, perch this app as `my-app` and send me the URL.
+Start with a new app so the draft is invitation-only from the first deploy.
 
-## How it works
+```sh
+printf '%s\n' '<h1>Proposal for review</h1>' > draft.html
+perchkit deploy draft.html --access link
+perchkit share draft --expires 7d
+```
 
-![CloudFront sends file requests to S3 and API requests to Lambda](docs/images/overview.svg)
+Send the URL printed by `share`. Anyone with a copy can open it for seven days unless you [revoke it](docs/access.md) sooner.
 
-Each site gets a path on one CloudFront address. Static files come from a private S3 bucket. Add `api/index.ts` and the CLI packages a Lambda for requests under `./api/`. The internet routes need no always-on server. [Follow a request through AWS and Tailscale →](docs/architecture.md)
+### Keep notes on Tailscale
 
-## See what’s live
+Create a page and choose one of the two Tailscale addresses below.
 
-The CLI serves a local, read-only dashboard. Check who can visit each app, inspect releases and review recent requests. The example below uses sample data.
+```sh
+printf '%s\n' '<h1>Team notes</h1>' > notes.html
+```
 
-[![Perchkit operator dashboard with four sample apps](docs/images/dashboard.png)](docs/dashboard.md)
+**Shared hostname** — Serve the page at `/notes/` alongside other private apps.
 
-[Phone view](docs/images/phone.png) · [Activity](docs/images/activity.png) · [Invitations](docs/images/shares.png)
+```sh
+perchkit deploy notes.html --access tailnet
+```
+
+**Dedicated hostname** — Serve the page at `/` on its own hostname. Your operator must first map the `notes` Tailscale Service to the `notes` app.
+
+```sh
+perchkit deploy notes.html --access tailnet --host notes
+```
+
+Or ask Claude with the [Perchkit skill](skills/perchkit/SKILL.md) enabled.
+
+> Hey Claude, perch `notes.html` on Tailscale only. Use the dedicated `notes` hostname and send me the URL.
+
+### Add a live clock with a Lambda API
+
+From the root of this repository, deploy the [clock example](examples/clock) under an unused name.
+
+```sh
+perchkit deploy examples/clock --name demo-clock --access public
+```
+
+Open the URL ending in `/demo-clock/` and click **Check again**. The page calls `./api/time` to get the current time from [a Lambda handler](examples/clock/api/index.ts). Only the API request runs your handler.
+
+## What runs on AWS?
+
+CloudFront serves public files directly. Perchkit’s gateway runs in Lambda for internet invitations and API calls, and on your Tailscale host for private requests. The diagram uses the clock’s default name, `clock`.
+
+<picture>
+  <source media="(max-width: 635px)" srcset="docs/images/requests-phone.svg">
+  <img src="docs/images/requests.svg" alt="Public files need no Lambda. The internet gateway or the private host serves protected files and invokes the app Lambda for authorized API calls. The browser loads /clock/ and then requests /clock/api/time. The handler receives /api/time.">
+</picture>
+
+[Follow a request through AWS and Tailscale](docs/architecture.md) · [What stays running](docs/architecture.md#what-stays-running)
 
 ## Guides
 
-| I want to… | Start here |
-| --- | --- |
-| Install the CLI or skill | [First run](docs/install.md) · [Releases](https://github.com/YlanAllouche/perchkit/releases) |
-| Bring my own app | [Build and operate an app](docs/apps.md) · [Examples](examples) |
-| Invite guests and collect answers | [Access modes and RSVP](docs/access.md) |
-| See requests and devices | [Dashboard and sign-in](docs/dashboard.md) |
-| Run a platform | [AWS and Tailscale setup](docs/setup.md) · [S3 operations](docs/s3.md) |
-| Understand the design | [Architecture diagrams](docs/architecture.md) · [Decision record](docs/design.md) · [Roadmap](ROADMAP.md) |
+[Install](docs/install.md) · [Build an app](docs/apps.md) · [Access and invitations](docs/access.md) · [Local dashboard](docs/dashboard.md) · [AWS and Tailscale setup](docs/setup.md)
 
 [Apache-2.0](LICENSE)

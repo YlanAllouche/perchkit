@@ -1,6 +1,6 @@
 # Install Perchkit
 
-The CLI includes the dashboard. You can preview a deployment on a laptop without an AWS account. Publishing requires a configured [platform](setup.md) and an operator identity. Installing the CLI does not create cloud resources or change your shell profile.
+The CLI includes the dashboard. You can inspect deployment files locally without an AWS account. Publishing requires a configured [platform](setup.md) and an operator identity. Installing the CLI does not create cloud resources or change your shell profile.
 
 ## Linux and macOS
 
@@ -18,28 +18,40 @@ The installer uses curl and either sha256sum or shasum. It checks the binary aga
 
 For a manual install, download the matching binary and SHA256SUMS from the release. Verify the file, then install it as `perchkit` in a directory on your PATH. From source, run `make cli` to build `bin/perchkit` with the web UI embedded. A plain Go build from a fresh checkout omits the UI.
 
-## Try a local preview
+## Check what will ship
+
+Create a single HTML page.
 
 ```sh
-mkdir hello-perch
-printf '%s\n' '<h1>It works.</h1>' > hello-perch/index.html
-perchkit deploy hello-perch --dry-run
+printf '%s\n' '<h1>It works.</h1>' > hello-perch.html
 ```
 
-Review the files and name. An empty access field uses the configured default for a new app. A build command in a project runs locally even during a dry run. Use trusted projects or pass `--no-build`.
+Inspect the deployment locally.
+
+```sh
+perchkit deploy hello-perch.html --dry-run
+```
+
+The dry run prints the app name and file list. It starts no preview server. Open `hello-perch.html` in your browser to see the page.
+
+An empty access field uses the configured default for a new app. A build command in a project runs locally even during a dry run. Use trusted projects or pass `--no-build`.
 
 ## Publish
 
-If you manage a new platform, start with [operator setup](setup.md). If a platform already exists, obtain its profile privately and sign in with the configured AWS identity. Only trusted operators should have this role. Run these commands from the parent of the example directory.
+If you manage a new platform, start with [operator setup](setup.md). If a platform already exists, obtain its profile privately and sign in with the configured AWS identity. Only trusted operators should have this role. If you have a profile file, install it and check your connection.
 
 ```sh
 perchkit init --config-file profile.json
 perchkit doctor
-perchkit deploy hello-perch --access public
-perchkit dashboard
 ```
 
-The deployment prints the public address. Repeating the deploy updates that path. The dashboard prints a private local address that stops working when you stop the process.
+From the directory containing `hello-perch.html`, publish under an unused app name.
+
+```sh
+perchkit deploy hello-perch.html --access public
+```
+
+The deployment prints the public address. Repeating the deploy updates that path. Run [`perchkit dashboard`](dashboard.md) to inspect deployments at a local address that works while the process is running.
 
 ## Optional agent skill
 

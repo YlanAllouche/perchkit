@@ -1,0 +1,104 @@
+<?xml version="1.0"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="388" height="640" viewBox="0 0 388 640" role="img" aria-labelledby="visitors-phone-title visitors-phone-desc" font-family="Arial, Helvetica, sans-serif">
+  <title id="visitors-phone-title">How visitors reach your app</title>
+  <desc id="visitors-phone-desc">Internet visitors reach CloudFront. Anyone can open /welcome/. At /s/rsvp/ a visitor needs a redeemed invitation. A private Tailscale Service uses an online host to check the peer and app policy. With tailnet-link at /brief/ the visitor also needs an invitation. The private app can use a shared host path or its own configured hostname.</desc>
+  <rect x="0" y="0" width="388" height="640" rx="18" fill="#FFF6ED"/>
+  <g transform="translate(14 12) scale(0.59375)">
+    <circle cx="39" cy="20" r="18" fill="#FFCA8A"/>
+    <path fill="#532941" d="M3 47 17 28C28 12 30 7 40 7Q51 7 54 17L63 21 53 24Q51 47 27 47H21L8 56l4-11Z"/>
+    <path fill="#EB7353" d="M17 36Q27 18 41 25 35 39 17 36Z"/>
+    <circle cx="44" cy="16" r="2.7" fill="#FFF6ED"/>
+    <path d="M18 54H57 M30 46v8 M38 46v8" fill="none" stroke="#532941" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.3"/>
+  </g>
+  <text x="60" y="39" font-size="21" font-weight="700" fill="#532941" text-anchor="start">How visitors reach your app</text>
+  <g transform="translate(0 65) scale(1)">
+    <rect x="14" y="0" width="360" height="51" rx="11" fill="#FFE4CF"/>
+    <g transform="translate(26 10) scale(0.484375)">
+      <circle cx="32" cy="32" r="28" fill="#FFF6ED"/>
+      <path d="M4 32a28 28 0 1 0 56 0 28 28 0 1 0-56 0M4 32h56M32 4C12 17 12 47 32 60 52 47 52 17 32 4M10 15Q32 24 54 15M10 49Q32 40 54 49" stroke="#993D29" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="67" y="32" font-size="19" font-weight="700" fill="#993D29" text-anchor="start">Internet</text>
+    <text x="360" y="31" font-size="15" font-weight="400" fill="#993D29" text-anchor="end">via CloudFront</text>
+    <path d="M35 51V169Q35 180 46 180H52M35 87Q35 98 46 98H52" stroke="#993D29" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M45 92l7 6-7 6" stroke="#993D29" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M45 174l7 6-7 6" stroke="#993D29" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="translate(62 80) scale(0.5625)">
+      <circle cx="35" cy="27" r="17" fill="#FFB43D"/>
+      <path d="m35 3 0 2M13 10l5 4M55 8l-4 5M5 24l6 1M57 22l3-1" fill="none" stroke="#D96832" stroke-width="4" stroke-linecap="round"/>
+      <path d="M3 36Q17 18 36 39L56 51 6 51Z" fill="#76A78A"/>
+      <path d="M7 49Q44 24 61 33L55 55H10Q7 55 7 49Z" fill="#28675F"/>
+      <path d="M4 40Q35 37 58 54Q58 57 55 57H11Q7 57 6 53Z" fill="#532941"/>
+      <path d="M24 57Q18 50 33 48L20 44Q41 45 40 49C39 52 29 51 38 57Z" fill="#FFCF8C"/>
+    </g>
+    <text x="107" y="90" font-size="17" font-weight="700" fill="#532941" text-anchor="start">Public</text>
+    <text x="370" y="90" font-size="13" font-weight="500" fill="#993D29" text-anchor="end" font-family="ui-monospace,DejaVu Sans Mono,monospace">/welcome/</text>
+    <text x="107" y="114" font-size="15" font-weight="400" fill="#674F59" text-anchor="start">Anyone can visit.</text>
+    <g transform="translate(62 162) scale(0.5625)">
+      <g transform="rotate(7 32 32)">
+        <path d="m4 24 24-18q4-3 8 0l24 18v26q0 6-6 6H10q-6 0-6-6Z" fill="#A13E4E"/>
+        <rect x="11" y="13" width="42" height="35" rx="4" fill="#FFF0D6"/>
+        <path d="M32 36C10 24 27 15 32 24 38 15 54 24 32 36Z" fill="#D34449"/>
+        <path d="m4 24 28 19 28-19v27q0 5-6 5H10q-6 0-6-5Z" fill="#FA9273"/>
+        <path d="m5 54 23-18q4-3 8 0l23 18q-2 2-5 2H10q-3 0-5-2" fill="#E05C52"/>
+      </g>
+    </g>
+    <text x="107" y="172" font-size="17" font-weight="700" fill="#532941" text-anchor="start">Invite link</text>
+    <text x="370" y="172" font-size="13" font-weight="500" fill="#993D29" text-anchor="end" font-family="ui-monospace,DejaVu Sans Mono,monospace">/s/rsvp/</text>
+    <text x="107" y="196" font-size="15" font-weight="400" fill="#674F59" text-anchor="start">Redeem a valid invitation first.</text>
+  </g>
+  <g transform="translate(0 306) scale(1)">
+    <rect x="14" y="0" width="360" height="51" rx="11" fill="#E0F0E9"/>
+    <g transform="translate(26 10) scale(0.484375)">
+      <circle cx="11" cy="11" r="7.9" fill="#84B2A5"/>
+      <circle cx="32" cy="11" r="7.9" fill="#84B2A5"/>
+      <circle cx="53" cy="11" r="7.9" fill="#84B2A5"/>
+      <circle cx="11" cy="32" r="7.9" fill="#235F59"/>
+      <circle cx="32" cy="32" r="7.9" fill="#235F59"/>
+      <circle cx="53" cy="32" r="7.9" fill="#235F59"/>
+      <circle cx="11" cy="53" r="7.9" fill="#84B2A5"/>
+      <circle cx="32" cy="53" r="7.9" fill="#235F59"/>
+      <circle cx="53" cy="53" r="7.9" fill="#84B2A5"/>
+    </g>
+    <text x="67" y="32" font-size="19" font-weight="700" fill="#235F59" text-anchor="start">Tailscale</text>
+    <text x="360" y="31" font-size="15" font-weight="400" fill="#235F59" text-anchor="end">via your online host</text>
+    <path d="M35 51V169Q35 180 46 180H52M35 87Q35 98 46 98H52" stroke="#235F59" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M45 92l7 6-7 6" stroke="#235F59" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M45 174l7 6-7 6" stroke="#235F59" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <g transform="translate(62 80) scale(0.5625)">
+      <g transform="rotate(-9 32 32)">
+        <rect x="11" y="7" width="39" height="52" rx="6" fill="#532941"/>
+        <rect x="13" y="10" width="35" height="46" rx="4" fill="#FFF6DA"/>
+        <rect x="10" y="5" width="40" height="48" rx="5" fill="#34776C"/>
+        <path d="M17 5h28q5 0 5 5v38q0 5-5 5H17Z" fill="#6DB5A2"/>
+        <path d="M7 14h7M7 24h7M7 34h7M7 44h7" stroke="#532941" stroke-width="4.4" stroke-linecap="round"/>
+        <rect x="23" y="14" width="20" height="12" rx="2" fill="#FFF6ED"/>
+        <path d="M27 20h12" stroke="#34776C" stroke-width="2.6" stroke-linecap="round"/>
+      </g>
+      <g transform="rotate(27 46 42)">
+        <rect x="41" y="19" width="10" height="32" rx="1" fill="#F5AC43"/>
+        <path d="M41 51h10l-5 11Z" fill="#532941"/>
+        <path d="M41 25v-4q0-3 3-3h4q3 0 3 3v4Z" fill="#E45847"/>
+        <path d="M41 26h10" stroke="#FFF6ED" stroke-width="3"/>
+      </g>
+    </g>
+    <text x="107" y="90" font-size="17" font-weight="700" fill="#532941" text-anchor="start">Private</text>
+    <text x="370" y="90" font-size="13" font-weight="500" fill="#235F59" text-anchor="end" font-family="ui-monospace,DejaVu Sans Mono,monospace">/notes/</text>
+    <text x="107" y="114" font-size="15" font-weight="400" fill="#674F59" text-anchor="start">Owners, a team or allowed devices.</text>
+    <g transform="translate(62 162) scale(0.5625)">
+      <path d="M17 31V20a15 15 0 1 1 30 0v11" stroke="#235F59" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="7" y="24" width="50" height="35" rx="8" fill="#489385"/>
+      <rect x="7" y="34" width="50" height="25" rx="8" fill="#235F59"/>
+      <path fill="#FFCA8A" d="m7 28 25 17 25-17v6L32 51 7 34Z"/>
+    </g>
+    <text x="107" y="172" font-size="17" font-weight="700" fill="#532941" text-anchor="start">Private + invite</text>
+    <text x="370" y="172" font-size="13" font-weight="500" fill="#235F59" text-anchor="end" font-family="ui-monospace,DejaVu Sans Mono,monospace">/brief/</text>
+    <text x="107" y="196" font-size="15" font-weight="400" fill="#674F59" text-anchor="start">Service access and a valid invitation.</text>
+    <text x="107" y="217" font-size="13" font-weight="500" fill="#235F59" text-anchor="start" font-family="ui-monospace,DejaVu Sans Mono,monospace">--access tailnet-link</text>
+  </g>
+  <path d="M18 536H370" stroke="#E9D6C8" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="18" y="563" font-size="17" font-weight="700" fill="#532941" text-anchor="start">Private addresses for notes</text>
+  <text x="18" y="591" font-size="14" font-weight="600" fill="#235F59" text-anchor="start">Shared</text>
+  <text x="94" y="591" font-size="13" font-weight="400" fill="#532941" text-anchor="start" font-family="ui-monospace,DejaVu Sans Mono,monospace">perch.&lt;tailnet&gt;.ts.net/notes/</text>
+  <text x="18" y="617" font-size="14" font-weight="600" fill="#235F59" text-anchor="start">Dedicated</text>
+  <text x="94" y="617" font-size="13" font-weight="400" fill="#532941" text-anchor="start" font-family="ui-monospace,DejaVu Sans Mono,monospace">notes.&lt;tailnet&gt;.ts.net/</text>
+</svg>
