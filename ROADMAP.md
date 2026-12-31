@@ -2,7 +2,8 @@
 
 ## Next
 
-- Explore selecting and provisioning additional Tailscale node identities from one CLI, including dedicated Funnel hostnames, supervision and permissions.
+- Let a single management endpoint provision and select additional tsnet nodes, including dedicated Funnel hostnames. Operators can already run one process per hostname with multiple apps on shared paths.
+- Separate publishing credentials from visitor gateways. Give serving nodes only read and dispatch permissions. Recheck ownership in a private deployment service and limit each publish to the authorized app.
 - Describe the private API with OpenAPI and evaluate MCP and WebMCP integrations.
 
 ## Later

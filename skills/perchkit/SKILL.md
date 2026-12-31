@@ -28,7 +28,7 @@ New apps default to **public** for standard AWS operators and **me** for delegat
 | Anyone with a valid invitation | `--access link` |
 | App owner and configured private owners | `--access me` |
 | Owners and selected identities | `--access team --allow ID,ID` |
-| Peers with Tailscale Service access | `--access tailnet` |
+| Peers with private node access | `--access tailnet` |
 | Allowed peers with an invitation | `--access tailnet-link` |
 | Direct Tailscale visitors and internet guests | `--access mixed` with opt-in Funnel |
 
@@ -40,7 +40,7 @@ Decide who can visit first. Then consider what a script on another path of the s
 - **Recommend a separate hostname** for a guest list, authenticated editor, sensitive records, third-party scripts, user-supplied HTML or a different publisher. Explain the specific exposure, such as a blog script reading the organizer’s guest list. A static HTML file can run code. Keep unreviewed active content off an origin with privileged apps.
 - **Preserve existing addresses** on updates unless the user chooses to move. Explain any material risk and give the available options. If the requested isolation is unavailable, say so before publishing to a shared origin. Never place visitor apps on the dashboard or management API hostname.
 
-Private apps can share `/SLUG/` or use `--host SERVICE` at `/` on a preconfigured Tailscale Service mapped to that app. Only admins can assign hosts through management. Use app-relative URLs for both layouts. The CLI cannot provision dedicated public Funnel hostnames. For guests outside the tailnet, preserve the requested audience and explain this limitation if a separate host is warranted.
+Private apps can share `/SLUG/` or use `--host NODE` at `/` on a preconfigured private Tailscale node mapped to that app. Only admins can assign hosts through management. Use app-relative URLs for both layouts. Each new hostname needs a separately enrolled tsnet node. A shared path reuses the existing node. The CLI cannot provision nodes or dedicated public Funnel hostnames. For guests outside the tailnet, preserve the requested audience and explain this limitation if a separate host is warranted.
 
 With `mixedUrl`, public, link and mixed apps use the shared Funnel hostname at `/SLUG/`. Without it, public and link apps use CloudFront. Use the returned URL. Public and mixed files are public. Link access requires a valid invitation session for files and API calls.
 

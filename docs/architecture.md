@@ -1,6 +1,10 @@
 # How a request reaches your app
 
-With Funnel enabled and `mixedUrl` configured, public, link and mixed apps share the node’s HTTPS address. The gateway reads the current release from S3, checks invitation sessions for protected apps and invokes Lambda for API calls. Public apps receive anonymous requests. Invitation-only apps still require redemption. Private apps and management each use separate Tailscale Services.
+With Funnel enabled and `mixedUrl` configured, public, link and mixed apps share the node’s HTTPS address. The gateway reads the current release from S3, checks invitation sessions for protected apps and invokes Lambda for API calls. Public apps receive anonymous requests. Invitation-only apps still require redemption. Private apps and management use separate Tailscale nodes.
+
+Each hostname has its own `tsnet` process and persistent identity. For example, `perch-apps.example.ts.net/random/` and `perch-apps.example.ts.net/artifact/` share one node and browser origin. A private node can also share paths or mount one app at its root. The CLI talks to one private management address. All nodes consult the same app registry in DynamoDB.
+
+Different hostnames separate browser origins. Processes on a shared EC2 host may still have access to the same instance role. An authorization bug in a privileged process could allow actions anywhere that role has access. App Lambda functions use separate execution roles. See the [roadmap](../ROADMAP.md) for planned isolation of publishing permissions.
 
 Without Funnel, public and invitation apps use the CloudFront routes illustrated below. Each app starts with static files and can add a Node.js Lambda handler. A separate Tailscale host is optional.
 
@@ -17,9 +21,9 @@ For example, the [clock](../examples/clock) serves HTML from `/clock/`. Its rela
 | `/welcome/` | A CloudFront Function resolves the index page. CloudFront signs a request to the public copy in a private bucket. No Lambda runs. |
 | `/clock/api/time` | API Gateway sends the request to the Go gateway Lambda. The gateway checks the app and invokes its versioned handler. |
 | `/s/rsvp/` | The gateway handles redemption, then checks the session and grant on each protected asset or API request. It reads the selected release or invokes the handler. |
-| Private `/notes/` | A Tailscale Service sends HTTPS to a trusted, online host. It looks up the peer with WhoIs and runs the gateway code locally. This path bypasses CloudFront and API Gateway. |
+| Private `/notes/` | A private node accepts HTTPS on a trusted, online host. It looks up the peer with WhoIs and runs the gateway code locally. This path bypasses CloudFront and API Gateway. |
 
-The two S3 boxes represent prefixes in **one bucket**. The Go gateway box represents shared logic running in two places. Only the internet gateway runs in Lambda. The private service can mount a dedicated host at its root. Public custom domains remain on the [roadmap](../ROADMAP.md).
+The two S3 boxes represent prefixes in **one bucket**. The Go gateway box represents shared logic running in two places. Only the CloudFront gateway runs in Lambda. The private node can mount a dedicated host at its root. Public custom domains remain on the [roadmap](../ROADMAP.md).
 
 CloudFront caching is disabled on both origins. Direct S3 public access is blocked. The HTTP API endpoint is reachable over the internet. The gateway checks a secret header supplied by the distribution before dispatch. Rejected requests can still incur costs.
 
@@ -27,7 +31,7 @@ CloudFront caching is disabled on both origins. Direct S3 public access is block
 
 A single online Go gateway can also listen on the Tailscale node hostname. At `/blog/` the same address works for external readers over Funnel and for authors connecting directly through Tailscale. Only the direct listener resolves the peer with WhoIs. The gateway passes verified roles, an app-scoped account identifier and an optional invitation to the Lambda. The backend checks the role before it saves an article. Anonymous visitors can read the blog.
 
-The management dashboard and API run on a dedicated private Tailscale Service on standard HTTPS. The CLI builds locally and sends only the validated output archive. The gateway checks the Tailscale user and app owner before publishing with its own AWS role. An invitation cannot grant deployment rights. See [management](management.md).
+The management dashboard and API run on a dedicated private Tailscale node on standard HTTPS. The CLI builds locally and sends only the validated output archive. The gateway checks the Tailscale user and app owner before publishing with its own AWS role. An invitation cannot grant deployment rights. See [management](management.md).
 
 ## What stays running
 

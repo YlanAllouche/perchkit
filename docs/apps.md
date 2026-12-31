@@ -37,6 +37,6 @@ Expiry is for protected apps. Removal revokes grants and retires routes, retaini
 
 - Deploy up to 5,000 files or 256 MiB. Gateway-served assets have a 4 MiB per-file limit. Use direct public S3 routes for larger public files.
 - A shared hostname is appropriate for mutually trusted apps only. Use separate distributions and accounts for unrelated publishers. Direct AWS operators can manage all apps. [Delegated creators](management.md) manage their own apps and must be trusted to share a browser origin.
-- Service hosting requires an online Tailscale gateway. Internet hosting has no always-on VM dependency. Custom public domains are on the [roadmap](../ROADMAP.md).
+- Private and Funnel hosting require an online Tailscale gateway. CloudFront hosting has no always-on VM dependency. Custom public domains are on the [roadmap](../ROADMAP.md).
 
 See [who can visit](access.md), [release storage](s3.md) and [the dashboard](dashboard.md).

@@ -16,7 +16,7 @@ New apps default to public for operators unless overridden. Delegated creators d
 
 Mixed access exposes the page to everyone. An app's Lambda decides which actions require a verified organizer or invitation. See the [examples](examples.md) and [gateway setup](setup.md).
 
-Use `--access` at deployment, or `perchkit access NAME --access MODE` afterward. Use `--allow alice@example.org,bob@example.org` for team access. The optional private host supports `--host SERVICE` when mapped to that app. Existing apps retain their current audience when updated. A conflicting manifest requires an explicit override. There is no public directory.
+Use `--access` at deployment, or `perchkit access NAME --access MODE` afterward. Use `--allow alice@example.org,bob@example.org` for team access. The optional private host supports `--host NODE` when mapped to that app. Existing apps retain their current audience when updated. A conflicting manifest requires an explicit override. There is no public directory.
 
 ## What expires?
 
