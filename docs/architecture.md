@@ -1,89 +1,79 @@
 # How a request reaches your app
 
-With Funnel enabled and `mixedUrl` configured, public, link and mixed apps share the node’s HTTPS address. The gateway reads the current release from S3, checks invitation sessions for protected apps and invokes Lambda for API calls. Public apps receive anonymous requests. Invitation-only apps still require redemption. Private apps and management use separate Tailscale nodes.
+A Perchkit installation can serve many apps from one always-on cloud machine. Each Tailscale hostname has a separate Go process with an embedded Tailscale node (`tsnet`), its own persistent identity and its own HTTPS listener. All nodes use the same app registry in DynamoDB.
 
-Each hostname has its own `tsnet` process and persistent identity. For example, `apps.example.ts.net/random/` and `apps.example.ts.net/artifact/` share one node and browser origin. A private node can also share paths or mount one app at its root. The CLI talks to one private management address. All nodes consult the same app registry in DynamoDB.
+| Example address | What runs there | How requests arrive |
+| --- | --- | --- |
+| `admin.example.ts.net` | Dashboard and management API | Direct Tailscale only |
+| `private.example.ts.net/notes/` | A private app on a shared node | Direct Tailscale only |
+| `apps.example.ts.net/blog/` | A mixed app | Direct Tailscale or internet traffic through Funnel |
+| `events.example.ts.net/dinner/` | A mixed event on a second Funnel node | Public details, invited replies and a Tailscale organizer |
 
-Different hostnames separate browser origins. Processes on a shared EC2 host may still have access to the same instance role. An authorization bug in a privileged process could allow actions anywhere that role has access. App Lambda functions use separate execution roles. See the [roadmap](../ROADMAP.md) for planned isolation of publishing permissions.
-
-Without Funnel, public and invitation apps use the CloudFront routes illustrated below. Each app starts with static files and can add a Node.js Lambda handler. A separate Tailscale host is optional.
-
-![Browser to CloudFront, then public S3 files or optional APIs](images/overview.svg)
-
-For example, the [clock](../examples/clock) serves HTML from `/clock/`. Its relative request to `./api/time` reaches its Lambda as `/api/time`. Both requests use the same browser origin. Other apps on the distribution share that origin too. Only combine apps whose authors trust one another.
-
-## Follow the routes
-
-![Public files go directly from CloudFront to S3. Internet APIs and invite links go through API Gateway and a Go Lambda. A private host runs the same Go checks locally.](images/architecture.svg)
-
-| Request | What happens |
-| --- | --- |
-| `/welcome/` | A CloudFront Function resolves the index page. CloudFront signs a request to the public copy in a private bucket. No Lambda runs. |
-| `/clock/api/time` | API Gateway sends the request to the Go gateway Lambda. The gateway checks the app and invokes its versioned handler. |
-| `/s/rsvp/` | The gateway handles redemption, then checks the session and grant on each protected asset or API request. It reads the selected release or invokes the handler. |
-| Private `/notes/` | A private node accepts HTTPS on a trusted, online host. It looks up the peer with WhoIs and runs the gateway code locally. This path bypasses CloudFront and API Gateway. |
-
-The two S3 boxes represent prefixes in **one bucket**. The Go gateway box represents shared logic running in two places. Only the CloudFront gateway runs in Lambda. The private node can mount a dedicated host at its root. Public custom domains remain on the [roadmap](../ROADMAP.md).
-
-CloudFront caching is disabled on both origins. Direct S3 public access is blocked. The HTTP API endpoint is reachable over the internet. The gateway checks a secret header supplied by the distribution before dispatch. Rejected requests can still incur costs.
-
-## Mixed access and private management
-
-A single online Go gateway can also listen on the Tailscale node hostname. At `/blog/` the same address works for external readers over Funnel and for authors connecting directly through Tailscale. Only the direct listener resolves the peer with WhoIs. The gateway passes verified roles, an app-scoped account identifier and an optional invitation to the Lambda. The backend checks the role before it saves an article. Anonymous visitors can read the blog.
-
-The management dashboard and API run on a dedicated private Tailscale node on standard HTTPS. The CLI builds locally and sends only the validated output archive. The gateway checks the Tailscale user and app owner before publishing with its own AWS role. An invitation cannot grant deployment rights. See [management](management.md).
-
-## What stays running
-
-CloudFront delivery uses managed services without an always-on application server. Stored files, retained versions, logs, requests and transfer can still cost money. Private apps, Funnel apps and hosted management need the Tailscale host online. Closing the local dashboard has no effect on either delivery path.
+The hostnames are examples. Operators [set up the nodes](setup.md). Creators connect to one management address regardless of where their apps run. Adding a path to an existing node needs no extra machine.
 
 ## What happens during a deploy
 
-The Go CLI builds locally, stages a version in [S3](s3.md), publishes a Lambda version when needed and updates the current app in DynamoDB. Public CloudFront apps also get a copy under the public prefix. Rollback selects retained files and code while preserving current access and app data. The local dashboard reads through the CLI using its active profile.
+![The CLI builds locally. The private gateway checks the publisher and writes the release to AWS. Visitor nodes use the registry to serve the chosen release.](images/architecture.svg)
+
+1. **Build locally.** The CLI runs any configured build, collects the static output and bundles the optional API into one Node.js handler. A dry run stops before upload. Review the build command before running someone else’s project.
+2. **Check the publisher.** A connected CLI sends the prepared files to the private [management API](management.md). The gateway looks up the connecting Tailscale account with WhoIs, checks its rights and validates the upload. It never runs the project’s build scripts.
+3. **Publish a release.** The gateway uses its AWS credentials to store versioned [files in S3](s3.md), publish a Lambda version if needed and update the app’s registry entry. A direct AWS operator can also publish with a local AWS profile.
+4. **Serve the selected version.** Visitor nodes look up the app, check access and dispatch requests to the selected files or handler. The publisher’s laptop can go offline.
+
+Rollback restores a retained release’s files and code. The app keeps its current audience and records. If a new handler changes the shape of saved data, make sure the older handler can still read it before rolling back.
+
+## Follow the routes
+
+Consider the [clock](../examples/clock) on a private node. The browser requests `/clock/` over Tailscale. The node identifies the peer, checks the audience and reads the selected HTML file. **No app Lambda runs for that file.**
+
+The page then calls `./api/time`. The same node checks access to `/clock/api/time` and invokes the clock’s Lambda with the app-relative path `/api/time`. The response comes back through the node to the same browser origin. Use [relative paths](apps.md) so the same code works under a different app name or at a private hostname’s root.
+
+On a Funnel node, the gateway can distinguish an internet connection from a direct tailnet connection. Only the direct connection can supply a Tailscale identity. The [audience](access.md) determines which identity the handler receives.
+
+- A `public` app sees anonymous visitors on both routes.
+- A `link` app checks the invitation session and grant on each protected request.
+- A `mixed` app lets everyone in. The blog can show articles to an anonymous reader and allow an organizer on the same URL to edit them. Its Lambda checks the organizer role on every write.
+
+## Security boundaries
+
+![The blog and dinner app share browser privileges on one hostname. Moving dinner to a separate node changes its origin. App data roles and host permissions remain separate concerns.](images/visitors.svg)
+
+**Browser.** Paths share an origin when their scheme, hostname and port match. A script injected into `/blog/` can read `/dinner/api/attendance` with the visiting organizer’s credentials on that origin. A path-scoped, HTTP-only cookie still accompanies a matching request. Only put apps together when you trust their code and publishers with each other’s users.
+
+A separate hostname gives the browser a different origin. An administrator can assign a preconfigured second Funnel node with `--host events`. It still serves apps by path. Reserve it for one app if you need that separation. Keep management private on its own hostname. Check permissions in every handler, validate input and protect writes against cross-site requests.
+
+**App backend.** By default, the Lambda execution role allows logging. An operator can enable `apps_with_data` for selected names. The corresponding role limits DynamoDB access to that app’s `APPDATA#<name>` and `SHARES#<name>` partitions. The blog Lambda can’t use that role to read dinner’s records directly. Browser code can still call dinner’s own API if the apps share an origin.
+
+**Gateway host.** The management gateway acts on behalf of authorized creators using its own AWS permissions. A creator needs no AWS credentials. On EC2, multiple processes may have access to the same instance role. A compromise of a process with that access can affect everything the role permits, including publishing. Separate hostnames and Tailscale policies do not isolate host credentials. Limit permissions and use separate installations for independent trust groups.
+
+## What stays running
+
+The Tailscale host must stay online to serve its nodes. On EC2, budget for the instance, disk and any billed public IPv4 address even in a month with no visits. An outage on that host affects every node on it. Keep node state on persistent storage and plan for recovery.
+
+There’s no always-running app server per site. Requests, Lambda execution, network transfer, retained releases, logs and stored records can add charges. One page view can fetch multiple files and make several API calls. Budget alerts help detect increased spend. They don’t cap it.
+
+Request and audit history have [retention periods](dashboard.md#activity-and-devices). App records have no automatic cleanup by default. Expiring a link or removing an app leaves stored replies in place.
+
+## Optional CloudFront delivery
+
+When no Funnel URL is configured, public and invitation-only apps can use the installation’s CloudFront address. Mixed access requires a Funnel node. Private apps and hosted management still need their Tailscale nodes.
+
+| Request | Path through AWS |
+| --- | --- |
+| Public `/welcome/` | A CloudFront Function resolves the index page. CloudFront signs a read of the public copy in a private S3 bucket. |
+| Public `/clock/api/time` | CloudFront forwards to API Gateway and a Go gateway Lambda, which invokes the app’s handler. |
+| Invitation-only `/s/dinner/` | The Go gateway Lambda handles redemption and checks the session before reading the release or invoking the app’s handler. |
+
+The public copy bypasses gateway access checks, so public static files on this route can’t have an access deadline. Bucket public access is blocked and CloudFront caching is disabled. The internet-facing API endpoint checks a secret header supplied by CloudFront before dispatch. Rejected requests can still incur charges.
 
 ## From source to runtime
 
-The CLI, the dashboard and a deployed app have separate build steps. For example, the [clock page](../examples/clock/public/index.html) runs JavaScript in the visitor’s browser. Its [TypeScript API](../examples/clock/api/index.ts) becomes a separate JavaScript file that runs in Lambda.
-
-![Source files, build steps and destinations for Terraform, CloudFront, the dashboard, the CLI, the two Go gateways and a deployed app. The links below follow each row.](images/source-to-runtime.svg)
-
-### Infrastructure as code (IaC)
-
-[Terraform configuration](../infra/terraform/main.tf) in HCL describes shared AWS resources. During [operator setup](setup.md), Terraform provisions those resources and installs the compiled gateway. The JavaScript files beside the Terraform files run at the edge. [CloudFront](../infra/terraform/cdn.tf) runs [routing.js](../infra/terraform/routing.js) on public file requests and optionally [navigation.js](../infra/terraform/navigation.js) on responses to record page visits.
-
-### Building Perchkit
-
-The [Makefile](../Makefile) compiles three Go commands for different machines.
-
-| Build | Output | Where it runs |
-| --- | --- | --- |
-| [`make cli`](../cmd/perchkit/main.go) | `bin/perchkit`, including the dashboard | The operator runs the CLI locally. [`perchkit dashboard`](../internal/dashboard/server.go) serves the embedded web files on loopback. |
-| [`make gateway`](../cmd/gateway/main.go) | Linux ARM64 `bootstrap` inside `bin/gateway.zip` | The gateway Lambda handles internet invitations and API requests. |
-| [`make tailnet`](../cmd/tailnet/main.go) | `bin/perchkit-tailnet` | An online Tailscale host handles private requests using the same [Go access checks](../internal/gateway/gateway.go). |
-
-Before Go compiles the CLI, [the dashboard build](../dashboard/package.json) type-checks the React code with `tsc --noEmit`. [Vite](../dashboard/vite.config.ts) writes HTML, JavaScript and CSS to `internal/dashboard/dist`. Go embeds those files in the binary, and the operator’s browser runs the JavaScript. The packaged CLI needs no local Node.js process to serve the dashboard.
-
-### Deploying an app
-
-The [CLI](../internal/deploy/build.go) reads `perchkit.json` if present and runs any configured build locally. Two kinds of output can ship together.
-
-- **Web files** come from the selected output directory. The visitor’s browser renders the HTML and CSS and runs the client JavaScript.
-- **Optional API code** starts at `api/index.ts`, `api/index.js` or `api/index.mjs` by default. The CLI uses esbuild to bundle it as CommonJS, zips `index.js` and [publishes a version](../internal/cli/aws.go) of the app Lambda. Node.js runs `index.handler` when the gateway invokes it.
-
-A dry run still prepares these outputs locally. It stops before upload. Use `--no-build` to skip a project’s build command.
-
-### Development tools
-
-The [release script](../scripts/package.sh) packages CLI binaries. [GitHub Actions](../.github/workflows/verify.yml) runs build checks and tests. The [Python invitation check](../scripts/check-invitation.py) is a separate integration test that creates and revokes a real grant on a test deployment. These tools stay outside the app bundle.
-
-## Source map
-
 | Question | Start here |
 | --- | --- |
-| Which files ship? | [Build and bundle](../internal/deploy/build.go) |
-| Where do paths go? | [CloudFront behaviors](../infra/terraform/cdn.tf) and [index rewriting](../infra/terraform/routing.js) |
-| Who can visit? | [Gateway checks](../internal/gateway/gateway.go) and [Tailscale listener](../cmd/tailnet/main.go) |
-| How does the dashboard sign in? | [Local server](../internal/dashboard/server.go) and [operator guide](dashboard.md) |
-| Why this stack? | [Original design decisions and goals](design.md) |
+| Which files ship? | [Local build](../internal/deploy/build.go) and [AWS publishing](../internal/cli/aws.go) |
+| Who can manage an app? | [Management handlers](../internal/cli/management.go) |
+| Who can visit? | [Tailscale listener](../cmd/tailnet/main.go) and [gateway checks](../internal/gateway/gateway.go) |
+| Where are permissions defined? | [App and gateway roles](../infra/terraform/main.tf) and [operator policy](../infra/terraform/operator.tf) |
+| How does the dashboard run? | [Frontend build](../dashboard/package.json), [build targets](../Makefile) and [local server](../internal/dashboard/server.go) |
 
-Regenerate the three diagrams on this page with `node scripts/architecture.mts` using Node 24. The [generator](../scripts/architecture.mts) contains all labels, shapes and colors.
+Regenerate the [diagrams](../scripts/architecture.mts) from the repository root with `node scripts/architecture.mts` on Node 24 or later.

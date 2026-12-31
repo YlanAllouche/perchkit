@@ -1,68 +1,86 @@
-<?xml version="1.0"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="534" viewBox="0 0 840 534" role="img" aria-labelledby="requests-title requests-desc" font-family="Arial, Helvetica, sans-serif">
-  <title id="requests-title">What runs for each request?</title>
-  <desc id="requests-desc">For public files, CloudFront delivers the file without Lambda. For internet invitations the Perchkit gateway Lambda checks access and serves files. The Tailscale host checks and serves private files itself. For an allowed API request the internet gateway Lambda or the private host invokes the app Lambda. The public clock page and its time API are separate requests.</desc>
-  <rect x="0" y="0" width="840" height="534" rx="18" fill="#FFF6ED"/>
-  <g transform="translate(24 14) scale(0.78125)">
-    <circle cx="39" cy="20" r="18" fill="#FFCA8A"/>
-    <path fill="#532941" d="M3 47 17 28C28 12 30 7 40 7Q51 7 54 17L63 21 53 24Q51 47 27 47H21L8 56l4-11Z"/>
-    <path fill="#EB7353" d="M17 36Q27 18 41 25 35 39 17 36Z"/>
-    <circle cx="44" cy="16" r="2.7" fill="#FFF6ED"/>
-    <path d="M18 54H57 M30 46v8 M38 46v8" fill="none" stroke="#532941" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.3"/>
-  </g>
-  <text x="88" y="51" font-size="31" font-weight="700" fill="#532941" text-anchor="start">What runs for each request?</text>
-  <rect x="211" y="79" width="246" height="310" rx="14" fill="#FFFDF9"/>
-  <rect x="469" y="79" width="347" height="310" rx="14" fill="#FFFDF9"/>
-  <g transform="translate(227 94) scale(0.46875)">
-    <path fill="#FFCA8A" d="M12 4h27l14 14v42H12Z"/>
-    <path d="M12 4h27l14 14v42H12ZM39 4v15h14M22 32h20M22 42h14" stroke="#532941" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-  <text x="268" y="117" font-size="21" font-weight="700" fill="#532941" text-anchor="start">File request</text>
-  <g transform="translate(486 94) scale(0.46875)">
-    <path d="M17 19 4 32l13 13M47 19l13 13-13 13M38 9 26 55" stroke="#993D29" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-  <text x="528" y="117" font-size="21" font-weight="700" fill="#532941" text-anchor="start">Optional API request</text>
-  <path d="M224 134H444M482 134H803" stroke="#E9D6C8" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="24" y="140" width="175" height="72" rx="10" fill="#FFE4CF"/>
-  <text x="40" y="172" font-size="21" font-weight="700" fill="#993D29" text-anchor="start">Public</text>
-  <text x="40" y="196" font-size="16" font-weight="400" fill="#993D29" text-anchor="start">via CloudFront</text>
-  <text x="228" y="173" font-size="19" font-weight="700" fill="#532941" text-anchor="start">CloudFront</text>
-  <text x="228" y="198" font-size="16.5" font-weight="400" fill="#674F59" text-anchor="start">No Lambda runs.</text>
-  <text x="484" y="182" font-size="17.5" font-weight="600" fill="#532941" text-anchor="start">Gateway Lambda</text>
-  <path d="M644 176h25" stroke="#993D29" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M662 170l7 6-7 6" stroke="#993D29" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="685" y="182" font-size="18" font-weight="700" fill="#993D29" text-anchor="start">App Lambda</text>
-  <path d="M224 217H444M482 217H803" stroke="#E9D6C8" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="24" y="223" width="175" height="72" rx="10" fill="#FFE4CF"/>
-  <text x="40" y="255" font-size="21" font-weight="700" fill="#993D29" text-anchor="start">Invite link</text>
-  <text x="40" y="279" font-size="16" font-weight="400" fill="#993D29" text-anchor="start">via CloudFront</text>
-  <text x="228" y="256" font-size="19" font-weight="700" fill="#532941" text-anchor="start">Gateway Lambda</text>
-  <text x="228" y="281" font-size="16.5" font-weight="400" fill="#674F59" text-anchor="start">Checks session and grant.</text>
-  <text x="484" y="265" font-size="17.5" font-weight="600" fill="#532941" text-anchor="start">Gateway Lambda</text>
-  <path d="M644 259h25" stroke="#993D29" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M662 253l7 6-7 6" stroke="#993D29" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="685" y="265" font-size="18" font-weight="700" fill="#993D29" text-anchor="start">App Lambda</text>
-  <path d="M224 300H444M482 300H803" stroke="#E9D6C8" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="24" y="306" width="175" height="72" rx="10" fill="#E0F0E9"/>
-  <text x="40" y="338" font-size="21" font-weight="700" fill="#235F59" text-anchor="start">Tailscale</text>
-  <text x="40" y="362" font-size="16" font-weight="400" fill="#235F59" text-anchor="start">All private modes</text>
-  <text x="228" y="339" font-size="19" font-weight="700" fill="#532941" text-anchor="start">Your online host</text>
-  <text x="228" y="364" font-size="16.5" font-weight="400" fill="#674F59" text-anchor="start">Checks access locally.</text>
-  <text x="484" y="348" font-size="17.5" font-weight="600" fill="#532941" text-anchor="start">Your online host</text>
-  <path d="M644 342h25" stroke="#235F59" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M662 336l7 6-7 6" stroke="#235F59" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="685" y="348" font-size="18" font-weight="700" fill="#235F59" text-anchor="start">App Lambda</text>
-  <path d="M27 408H813" stroke="#E9D6C8" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <g transform="translate(28 432) scale(0.84375)">
-    <path d="M22 48 14 58m28-10 8 10M32 9v6" stroke="#402F51" stroke-width="6" stroke-linecap="round"/>
-    <path fill="#4461A0" d="M5 25C-3 12 13-2 24 9ZM59 25C67 12 51-2 40 9Z"/>
-    <circle cx="32" cy="34" r="24" fill="#39487A"/>
-    <circle cx="32" cy="32" r="23" fill="#779EDC"/>
-    <circle cx="32" cy="32" r="17" fill="#FFF6ED"/>
-    <path d="M32 20v12l10 5" stroke="#422D51" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-    <circle cx="32" cy="32" r="3.5" fill="#E95A3B"/>
-  </g>
-  <text x="98" y="451" font-size="22" font-weight="700" fill="#532941" text-anchor="start">One page, two requests</text>
-  <text x="98" y="480" font-size="19" font-weight="400" fill="#674F59" text-anchor="start">The browser loads /clock/ and then calls /clock/api/time.</text>
-  <text x="98" y="508" font-size="19" font-weight="400" fill="#674F59" text-anchor="start">The clock&#x2019;s Lambda handler receives /api/time.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500" viewBox="0 0 1000 500" role="img" aria-labelledby="title desc">
+<title id="title">How visitors reach an app</title>
+<desc id="desc">Internet guests use Tailscale Funnel. Direct tailnet connections can reach the same mixed app or a private node. After checking access, the gateway serves a file or invokes the app Lambda.</desc>
+<rect width="1000" height="500" rx="20" fill="#FFF6ED"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" x="28" y="15" width="50" height="50">
+  <title>Perchkit</title>
+  <circle cx="39" cy="20" r="18" fill="#FFCA8A"/>
+  <path fill="#532941" d="M3 47 17 28C28 12 30 7 40 7Q51 7 54 17L63 21 53 24Q51 47 27 47H21L8 56l4-11Z"/>
+  <path fill="#EB7353" d="M17 36Q27 18 41 25 35 39 17 36Z"/>
+  <circle cx="44" cy="16" r="2.7" fill="#FFF6ED"/>
+  <path d="M18 54H57 M30 46v8 M38 46v8" fill="none" stroke="#532941" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.3"/>
+</svg>
+<text x="89" y="51" font-family="Arial, Liberation Sans, sans-serif" font-size="31" font-weight="700" fill="#532941">How visitors reach an app</text>
+<circle cx="885" cy="43" r="27" fill="#FFCA8A"/>
+<path d="M700 77Q757 35 806 53T884 56Q952 25 1000 51V78H700Z" stroke="none" stroke-width="0" fill="#B4D8C3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M765 78Q795 55 833 60T914 54Q959 39 1000 60V78Z" stroke="none" stroke-width="0" fill="#79B6A4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M871 78Q945 53 1000 68v10Z" stroke="none" stroke-width="0" fill="#23645D" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M792 24q7-1 12 6 4-8 13-8m8 15q5-1 8 4 3-6 9-6" stroke="#532941" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 78H1000" stroke="#E1CFC7" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(24 143) scale(0.875)" fill="none" stroke="#532941" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="32" cy="31" r="25" fill="#DFF1E9"/>
+    <path d="M8 24h48M8 38h48M32 6C16 17 16 45 32 56C48 45 48 17 32 6Z" stroke="#23645D"/>
+    <path d="M43 40V19l17 14-9 1 7 12-6 3-6-12Z" fill="#FFCA8A"/></g>
+<text x="92" y="164" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="700" fill="#532941">Internet guest</text>
+<text x="92" y="193" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="400" fill="#963E2A">Tailscale Funnel</text>
+<path d="M262 169H321" stroke="#963E2A" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M314 162l10 7-10 7" stroke="#963E2A" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(24 329) scale(0.875)" fill="none" stroke="#532941" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="8" y="10" width="48" height="37" rx="5" fill="#79B6A4"/>
+    <rect x="13" y="15" width="38" height="28" rx="2" fill="#FFFDFC" stroke="none"/>
+    <path d="M8 47H56L62 52Q62 56 56 56H8Q2 56 2 52Z" fill="#DFF1E9"/>
+    <path d="M27 47h10" stroke="#FFFDFC"/>
+    <path d="M26 24v-2a6 6 0 0 1 12 0v2"/>
+    <rect x="22" y="24" width="20" height="15" rx="3" fill="#FFCA8A"/></g>
+<text x="92" y="349" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="700" fill="#532941">Tailnet device</text>
+<text x="92" y="378" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="400" fill="#23645D">Direct Tailscale</text>
+<text x="92" y="403" font-family="Arial, Liberation Sans, sans-serif" font-size="18" font-weight="400" fill="#684E5D">Peer via WhoIs</text>
+<path d="M262 357H282V247H316" stroke="#23645D" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M310 247H321" stroke="#23645D" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M314 240l10 7-10 7" stroke="#23645D" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M282 357H321" stroke="#23645D" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M314 350l10 7-10 7" stroke="#23645D" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="282" cy="357" r="5" fill="#23645D"/>
+<rect x="336" y="102" width="344" height="177" rx="16" fill="#FFEAD9" stroke="#E6A07D" stroke-width="1.6"/>
+<g transform="translate(353 116) scale(0.5625)" fill="none" stroke="#532941" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="5" y="9" width="54" height="21" rx="5" fill="#FFFDFC"/>
+    <rect x="5" y="34" width="54" height="21" rx="5" fill="#FFFDFC"/>
+    <path d="M32 20h17M32 45h17"/>
+    <circle cx="17" cy="19.5" r="4" stroke="none" fill="#EB7353"/>
+    <circle cx="17" cy="44.5" r="4" stroke="none" fill="#23645D"/></g>
+<text x="400" y="142" font-family="ui-monospace, SFMono-Regular, Consolas, Liberation Mono, monospace" font-size="20" font-weight="700" fill="#532941">apps.example.ts.net</text>
+<path d="M358 162H658" stroke="#E6BAA4" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="358" y="193" font-family="ui-monospace, SFMono-Regular, Consolas, Liberation Mono, monospace" font-size="20" font-weight="700" fill="#963E2A">/welcome/</text><text x="490" y="193" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="400" fill="#532941">Public</text>
+<text x="358" y="225" font-family="ui-monospace, SFMono-Regular, Consolas, Liberation Mono, monospace" font-size="20" font-weight="700" fill="#963E2A">/rsvp/</text><text x="490" y="225" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="400" fill="#532941">Invitation only</text>
+<text x="358" y="257" font-family="ui-monospace, SFMono-Regular, Consolas, Liberation Mono, monospace" font-size="20" font-weight="700" fill="#963E2A">/blog/</text><text x="490" y="257" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="400" fill="#532941">Mixed access</text>
+<rect x="336" y="300" width="344" height="115" rx="16" fill="#DFF1E9" stroke="#85B5A7" stroke-width="1.6"/>
+<g transform="translate(353 314) scale(0.5625)" fill="none" stroke="#532941" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="5" y="9" width="54" height="21" rx="5" fill="#FFFDFC"/>
+    <rect x="5" y="34" width="54" height="21" rx="5" fill="#FFFDFC"/>
+    <path d="M32 20h17M32 45h17"/>
+    <circle cx="17" cy="19.5" r="4" stroke="none" fill="#EB7353"/>
+    <circle cx="17" cy="44.5" r="4" stroke="none" fill="#23645D"/></g>
+<text x="400" y="340" font-family="ui-monospace, SFMono-Regular, Consolas, Liberation Mono, monospace" font-size="20" font-weight="700" fill="#532941">private.example.ts.net</text>
+<path d="M358 359H658" stroke="#A5CBBE" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="358" y="392" font-family="ui-monospace, SFMono-Regular, Consolas, Liberation Mono, monospace" font-size="20" font-weight="700" fill="#23645D">/notes/</text>
+<text x="490" y="392" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="400" fill="#532941">Private access</text>
+<path d="M680 191H702V357H680M702 274H725M725 191V357" stroke="#532941" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M725 191H746" stroke="#532941" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M739 184l10 7-10 7" stroke="#532941" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M725 357H746" stroke="#532941" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M739 350l10 7-10 7" stroke="#532941" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(764 120) scale(0.765625)" fill="none" stroke="#532941" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="6" y="10" width="52" height="44" rx="6" fill="#FFFDFC"/>
+    <path d="M6 22h52M14 16h.1m6 0h.1m6 0h.1"/>
+    <circle cx="40" cy="33" r="6" stroke="none" fill="#FFCA8A"/>
+    <path d="M11 48l14-17 9 11 6-4 13 10Z" stroke="none" fill="#79B6A4"/>
+    <path d="M11 48l14-17 9 11 6-4 13 10" stroke="#23645D" stroke-width="2.5"/></g>
+<text x="766" y="197" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="700" fill="#532941">Site files</text>
+<text x="766" y="226" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="400" fill="#684E5D">The gateway serves</text>
+<text x="766" y="251" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="400" fill="#684E5D">HTML, CSS and JS.</text>
+<g transform="translate(764 285) scale(0.765625)" fill="none" stroke="#532941" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="6" y="9" width="52" height="46" rx="8" fill="#FFE2C8"/>
+    <path d="M22 24l-9 8 9 8m20 0 9-8-9-8" stroke-width="4"/>
+    <path d="M36 19l-8 26" stroke="#963E2A" stroke-width="4"/></g>
+<text x="766" y="363" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="700" fill="#532941">API requests</text>
+<text x="766" y="392" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="400" fill="#684E5D">The gateway calls</text>
+<text x="766" y="417" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="400" fill="#684E5D">an optional Lambda.</text>
+<path d="M32 438H968" stroke="#E1CFC7" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="32" y="474" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="700" fill="#23645D">Mixed access</text>
+<text x="184" y="474" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="400" fill="#684E5D">Anyone can read the blog. Only organizers verified over Tailscale can publish.</text>
 </svg>
