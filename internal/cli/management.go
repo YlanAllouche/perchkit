@@ -298,5 +298,5 @@ func (m *management) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	_ = json.NewEncoder(w).Encode(result)
+	_ = json.NewEncoder(w).Encode(c.profile.output(result))
 }

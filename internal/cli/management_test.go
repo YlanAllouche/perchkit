@@ -228,7 +228,7 @@ func TestManagementBoundaries(t *testing.T) {
 			t.Errorf("%v got %v", tc, w.Code)
 		}
 	}
-	for _, s := range []string{"https://localhost", "http://host.example.ts.net", "user@host.example.ts.net", "host.example.ts.net/path", "host.example.ts.net:8000"} {
+	for _, s := range []string{"https://localhost", "http://host.example.ts.net", "user@host.example.ts.net", "host.example.ts.net/path", "host.example.ts.net:8000", "host.example.ts.net:9443"} {
 		if _, err := managementOrigin(s); err == nil {
 			t.Errorf("accepted %s", s)
 		}
