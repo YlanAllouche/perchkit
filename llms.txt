@@ -6,7 +6,7 @@ Run `perchkit --version` and `perchkit help` first. The CLI supports a local AWS
 
 New operator deployments default to public unless overridden. Delegated creators default to private (`me`). A manifest or explicit flag can select a different audience. Check `perchkit status SLUG --json` before updating. Keep existing access unless asked to change it.
 
-Choose audience and hostname separately. Prefer a shared path for trusted low-risk artifacts. Recommend a separate hostname for sensitive data, privileged actions or scripts from other publishers. Paths on one origin can access each other’s APIs in the visitor’s browser. Check [hostname guidance](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/skills/perchkit/SKILL.md#choose-a-shared-path-or-a-separate-hostname) before promising isolation.
+Report the base address, audience and identity source separately. Mixed apps are public and can recognize a Tailscale account, an invitation or both. Prefer a shared path for trusted low-risk artifacts. Recommend a separate hostname for sensitive data, privileged actions or scripts from other publishers. Paths on one origin can access each other’s APIs in the visitor’s browser. Check [hostname guidance](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/skills/perchkit/SKILL.md#choose-a-shared-path-or-a-separate-hostname) before promising isolation.
 
 Inspect trusted builds with `perchkit deploy PATH --no-build --dry-run --json` after building locally. A dry run lists the bundle without uploading or serving it. Use app-relative links and API requests. Never publish credentials or invitation secrets.
 
@@ -21,7 +21,7 @@ Inspect trusted builds with `perchkit deploy PATH --no-build --dry-run --json` a
 ## Examples and SDK
 
 - [Examples](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/docs/examples.md) cover the React + Vite starter and two mixed apps, blog and birthday. Mixed apps serve public files at `/slug/` on a shared Funnel hostname. Management stays private.
-- [Starter copier](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/examples/create.mjs) copies a project and its SDK imports with `node examples/create.mjs react NEW_DIR`, or choose `blog` or `birthday`.
+- [Starter copier](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/examples/create.mjs) copies a project and its SDK imports with `node examples/create.mjs react NEW_DIR`, or choose `invite` for a greeting, `blog` for Markdown or `birthday` for replies.
 - [Browser SDK](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/sdk/client.mjs) provides `api()` for app-relative requests and `viewer()` for mixed apps.
 - [Lambda SDK](https://raw.githubusercontent.com/YlanAllouche/perchkit/main/sdk/server.mjs) reads trusted identity and manages forms and records. Authorize writes and reports on the server. DynamoDB app data persists by default.
 

@@ -164,7 +164,7 @@ With permission to create apps, deploy the same build on the shared private host
 perchkit deploy demo-react --access me --no-build
 ```
 
-Try the [blog](examples/blog) for public reading and organizer-only publishing, or the [birthday app](examples/birthday) for one reply per invitation. Both use mixed access and need app data permissions. See the [example guide](docs/examples.md) and optional [JS/TS SDK](sdk/) for identity, forms and records.
+Try the [invitation](examples/invite) for a guest greeting with `--display-name Alex`. Use the [blog](examples/blog) for public reading and organizer-only Markdown editing, or the [birthday app](examples/birthday) for one reply per invitation. Both use mixed access and need app data permissions. See the [example guide](docs/examples.md) and optional [JS/TS SDK](sdk/) for identity, forms and records.
 
 ## Guides
 
