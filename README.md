@@ -130,7 +130,7 @@ The Funnel gateway reads each release directly from storage and calls the app La
 
 Install the CLI above and follow the [creator guide](docs/management.md).
 
-On a personal Tailscale device, set `MANAGEMENT_HOST` to the private dashboard and API address supplied by your operator, such as `perch-admin.example.ts.net`. If you have an operator profile, point `PERCHKIT_CONFIG` at a new file first.
+On a personal Tailscale device, set `MANAGEMENT_HOST` to the private dashboard and API address supplied by your operator, such as `admin.example.ts.net`. If you have an operator profile, point `PERCHKIT_CONFIG` at a new file first.
 
 ```sh
 perchkit connect "$MANAGEMENT_HOST"

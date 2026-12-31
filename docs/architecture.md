@@ -2,7 +2,7 @@
 
 With Funnel enabled and `mixedUrl` configured, public, link and mixed apps share the node’s HTTPS address. The gateway reads the current release from S3, checks invitation sessions for protected apps and invokes Lambda for API calls. Public apps receive anonymous requests. Invitation-only apps still require redemption. Private apps and management use separate Tailscale nodes.
 
-Each hostname has its own `tsnet` process and persistent identity. For example, `perch-apps.example.ts.net/random/` and `perch-apps.example.ts.net/artifact/` share one node and browser origin. A private node can also share paths or mount one app at its root. The CLI talks to one private management address. All nodes consult the same app registry in DynamoDB.
+Each hostname has its own `tsnet` process and persistent identity. For example, `apps.example.ts.net/random/` and `apps.example.ts.net/artifact/` share one node and browser origin. A private node can also share paths or mount one app at its root. The CLI talks to one private management address. All nodes consult the same app registry in DynamoDB.
 
 Different hostnames separate browser origins. Processes on a shared EC2 host may still have access to the same instance role. An authorization bug in a privileged process could allow actions anywhere that role has access. App Lambda functions use separate execution roles. See the [roadmap](../ROADMAP.md) for planned isolation of publishing permissions.
 

@@ -125,6 +125,19 @@ test('guests have one answer per link, across devices and retries, with no answe
   })
 })
 
+test('a name alone is enough for the birthday greeting and organizer list', async () => {
+  const db = memory()
+  const invited = { grant: { shareId: 'invite-3', displayName: 'Alex', label: 'Private' } }
+  const send = (who, data) => attendance(request('attendance', who, data), db)
+  const { slot, displayName } = JSON.parse((await send(invited)).body)
+  assert.equal(displayName, 'Alex')
+  await send(invited, { slot, attending: true, displayName: 'Forged' })
+  assert.deepEqual(JSON.parse((await send(organizer)).body).replies, [
+    { recipient: null, displayName: 'Alex', attending: true },
+  ])
+  assert.deepEqual(JSON.parse((await send(invited)).body), { view: 'guest', slot, displayName: 'Alex', answered: true })
+})
+
 test('only a granted display name is visible in the guest greeting', async () => {
   const grant = { ...guest.grant, label: 'Private', displayName: 'Zoë' }
   const db = memory()

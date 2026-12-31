@@ -51,11 +51,11 @@ The direct S3 path uses CloudFront origin access control. HTTP API Gateway has a
 
 ## Optional tailnet gateway
 
-Build with `make tailnet`. Run one process per hostname on a persistent host with Tailscale HTTPS enabled. Each process embeds its own `tsnet` node. Give each one a unique, persistent, private state directory and a separate enrollment key. Scope tailnet access to the intended clients. These settings start one shared private app node.
+Build with `make tailnet`. Run one process per hostname on a persistent host with Tailscale HTTPS enabled. Each process embeds its own `tsnet` node. Give each one a unique, persistent, private state directory and a separate enrollment key. Scope tailnet access to the intended clients. The hostnames `private`, `admin` and `apps` are examples. Choose your own names and keep the real tailnet suffix in your private deployment profiles. These settings start one shared private app node.
 
 ```sh
 export PERCHKIT_MODE=private
-export PERCHKIT_NODE=perch
+export PERCHKIT_NODE=private
 export PERCHKIT_OWNERS=alice@example.org
 export TS_STATE_DIR="$HOME/.local/state/perchkit/$PERCHKIT_NODE"
 export AWS_REGION=ca-central-1
@@ -65,11 +65,11 @@ export BUCKET_NAME="$(jq -r .bucket profile.json)"
 ./bin/perchkit-tailnet
 ```
 
-Supply a single-use tagged `TS_AUTHKEY` from a secret store for enrollment and remove it after login. Use the gateway policy for serving apps. Add `tailnetUrl` to the deployment profile, for example `https://perch.example-tailnet.ts.net`. Use a stable node ID for a tagged owner. Set `PERCHKIT_SUBJECT_KEY_FILE` as described below to send app-scoped account IDs to private APIs. Names may appear in certificate transparency logs.
+Supply a single-use tagged `TS_AUTHKEY` from a secret store for enrollment and remove it after login. Use the gateway policy for serving apps. Add `tailnetUrl` to the deployment profile, for example `https://private.example.ts.net`. Use a stable node ID for a tagged owner. Set `PERCHKIT_SUBJECT_KEY_FILE` as described below to send app-scoped account IDs to private APIs. Names may appear in certificate transparency logs.
 
 For a dedicated private origin, run a separate private node with `PERCHKIT_NODE=finance` and `PERCHKIT_MOUNT=ledger`, then deploy `ledger` with `--host finance`. Without a mount, private apps share the node by path. Keep the management profile and Funnel disabled on both types of private app node. Check that the node received its intended DNS name. A suffixed name causes startup to fail.
 
-Existing Service deployments can leave `PERCHKIT_MODE` unset and continue using `PERCHKIT_SERVICES=perch,finance=ledger` and the optional `PERCHKIT_MANAGEMENT_SERVICE`. Before reusing those names for nodes, review grants targeting Services, stop advertisements and free the names. Do not mix legacy Service settings with node modes.
+Existing Service deployments can leave `PERCHKIT_MODE` unset and continue using `PERCHKIT_SERVICES=private,finance=ledger` and the optional `PERCHKIT_MANAGEMENT_SERVICE`. Before reusing those names for nodes, review grants targeting Services, stop advertisements and free the names. Do not mix legacy Service settings with node modes.
 
 ## Verification and upkeep
 
@@ -88,13 +88,13 @@ make dashboard
 CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o bin/perchkit-tailnet ./cmd/tailnet
 ```
 
-Use a separate process with `PERCHKIT_MODE=management`, `PERCHKIT_NODE=perch-admin` and a fresh `TS_STATE_DIR`. Set `PERCHKIT_MANAGEMENT_PROFILE` to an absolute path to a private operator JSON profile and `PERCHKIT_ADMINS` to a comma-separated list of numeric Tailscale user IDs. For EC2 use the Terraform profile output without a workstation's `awsProfile`. Attach a dedicated instance role with the operator policy and, if configured, budget read access. Require IMDSv2. The visitor-only policy cannot publish. Never attach the operator role to application Lambdas. Run the gateway under its own OS user, keep its state directory on encrypted persistent storage, and enable automatic restart.
+Use a separate process with `PERCHKIT_MODE=management`, `PERCHKIT_NODE=admin` and a fresh `TS_STATE_DIR`. Set `PERCHKIT_MANAGEMENT_PROFILE` to an absolute path to a private operator JSON profile and `PERCHKIT_ADMINS` to a comma-separated list of numeric Tailscale user IDs. For EC2 use the Terraform profile output without a workstation's `awsProfile`. Attach a dedicated instance role with the operator policy and, if configured, budget read access. Require IMDSv2. The visitor-only policy cannot publish. Never attach the operator role to application Lambdas. Run the gateway under its own OS user, keep its state directory on encrypted persistent storage, and enable automatic restart.
 
-Allow intended users to reach this private node on TCP 443. Open `https://perch-admin.example.ts.net/` using your own tailnet suffix or follow the [management guide](management.md). The CLI and hosted dashboard use the same private API. The listener checks the destination, looks up the actual source with WhoIs and requires an untagged personal device for management. Keep the management API off public proxies. Builds run on the creator's machine. Shared app origins require mutual trust.
+Allow intended users to reach this private node on TCP 443. Open `https://admin.example.ts.net/` using your own tailnet suffix or follow the [management guide](management.md). The CLI and hosted dashboard use the same private API. The listener checks the destination, looks up the actual source with WhoIs and requires an untagged personal device for management. Keep the management API off public proxies. Builds run on the creator's machine. Shared app origins require mutual trust.
 
 ### Optional public and private visitors at one address
 
-Run a separate process with `PERCHKIT_MODE=funnel`, `PERCHKIT_NODE=perch-apps`, its own `TS_STATE_DIR`, the app table and bucket settings and no management profile. Use this only for applications intended to be reachable from the internet. Permit Funnel for the selected gateway node in your Tailscale policy. Set `mixedUrl` in the deployment profiles to its HTTPS node origin, without a path or port. Create a private key once, keep it outside the repository, and back it up with the node state. Replacing it changes the app-scoped visitor identifiers.
+Run a separate process with `PERCHKIT_MODE=funnel`, `PERCHKIT_NODE=apps`, its own `TS_STATE_DIR`, the app table and bucket settings and no management profile. Use this only for applications intended to be reachable from the internet. Permit Funnel for the selected gateway node in your Tailscale policy. Set `mixedUrl` in the deployment profiles to its HTTPS node origin, without a path or port. Create a private key once, keep it outside the repository, and back it up with the node state. Replacing it changes the app-scoped visitor identifiers.
 
 ```sh
 umask 077

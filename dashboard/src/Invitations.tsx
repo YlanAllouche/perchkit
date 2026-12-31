@@ -29,6 +29,7 @@ function InvitationDialog({
   const [link, setLink] = useState('')
   const [copied, setCopied] = useState(false)
   const { operation, grant } = editor
+  const [limits, setLimits] = useState({ expires: '', sessions: String(grant?.maxUses || '') })
   useEffect(() => {
     dialog.current?.showModal()
   }, [])
@@ -122,51 +123,72 @@ function InvitationDialog({
           <>
             {grant && <p>This creates a new invitation ID. Apps may allow another reply.</p>}
             <label>
-              Private label
-              <input name="label" placeholder="Guest 1" defaultValue={grant?.label} maxLength={200} />
-            </label>
-            <label>
-              Guest name
+              Guest name (optional)
               <input name="display-name" placeholder="Sam" defaultValue={grant?.displayName} />
-              <small>Optional. The app can show this name to anyone who opens the link.</small>
+              <small>The app can show this name to anyone with the link.</small>
             </label>
-            <label>
-              Recipient ID
-              <input
-                name="recipient"
-                placeholder="guest-001"
-                defaultValue={grant?.recipient}
-                maxLength={200}
-              />
-              <small>Optional reference for the app backend.</small>
-            </label>
-            <div className="invite-limits">
-              <label>
-                Link expires
-                <select name="expires" defaultValue="">
-                  <option value="">No expiry</option>
-                  <option value="1d">In 1 day</option>
-                  <option value="7d">In 7 days</option>
-                  <option value="30d">In 30 days</option>
-                  <option value="90d">In 90 days</option>
-                </select>
-              </label>
-              <label>
-                Session limit
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  name="max-uses"
-                  min={1}
-                  max={Number.MAX_SAFE_INTEGER}
-                  placeholder="Unlimited"
-                  defaultValue={grant?.maxUses || ''}
-                />
-              </label>
-            </div>
-            <small>
-              Opening the invitation starts a session of up to 12 hours. The app decides how many replies to
-              accept.
+            <details
+              className="invite-options"
+              open={Boolean(grant?.label || grant?.recipient || grant?.maxUses)}
+              onInvalid={(event) => { event.currentTarget.open = true }}
+            >
+              <summary>
+                More options
+                <ChevronDown size={16} className="chev" />
+              </summary>
+              <div className="invite-fields">
+                <label>
+                  Private label
+                  <input name="label" placeholder="Guest 1" defaultValue={grant?.label} maxLength={200} />
+                  <small>Shown in management only. Leave blank to use the guest name here.</small>
+                </label>
+                <label>
+                  Recipient ID
+                  <input
+                    name="recipient"
+                    placeholder="guest-001"
+                    defaultValue={grant?.recipient}
+                    maxLength={200}
+                  />
+                  <small>Only needed to match a record in your app.</small>
+                </label>
+                <div className="invite-limits">
+                  <label>
+                    Link expires
+                    <select
+                      name="expires"
+                      value={limits.expires}
+                      onChange={(e) => setLimits({ ...limits, expires: e.target.value })}
+                    >
+                      <option value="">No expiry</option>
+                      <option value="1d">In 1 day</option>
+                      <option value="7d">In 7 days</option>
+                      <option value="30d">In 30 days</option>
+                      <option value="90d">In 90 days</option>
+                    </select>
+                  </label>
+                  <label>
+                    Session limit
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      name="max-uses"
+                      min={1}
+                      max={Number.MAX_SAFE_INTEGER}
+                      placeholder="Unlimited"
+                      value={limits.sessions}
+                      onChange={(e) => setLimits({ ...limits, sessions: e.target.value })}
+                    />
+                  </label>
+                </div>
+                <small>Sessions last up to 12 hours. The app sets its own reply limit.</small>
+              </div>
+            </details>
+            <small className="invite-defaults">
+              {limits.expires ? 'Expires in ' + limits.expires : 'No expiry'} ·{' '}
+              {limits.sessions
+                ? limits.sessions + (limits.sessions === '1' ? ' session' : ' sessions')
+                : 'Unlimited sessions'}
             </small>
           </>
         )}
@@ -267,7 +289,7 @@ export function Invitations({
             <summary className="invite-row">
               <span>
                 <strong>{name(grant)}</strong>
-                <small>{grant.recipient || 'No recipient ID'}</small>
+                {grant.recipient && (grant.label || grant.displayName) && <small>{grant.recipient}</small>}
               </span>
               <span>
                 {grant.uses}
