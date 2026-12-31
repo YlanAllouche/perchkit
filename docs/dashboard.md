@@ -18,7 +18,7 @@ Keep this URL private. Never forward the port or share the token. A new process 
 
 The dashboard shows a bounded sample of up to 200 requests. Gateway records can include a time, app, route, status, duration, grant and actor. Private traffic can identify a Tailscale device and, for user-owned devices, a login. Browser and OS families can be inferred. An anonymous browser visit cannot reliably identify a person or a physical device.
 
-Public HTML on CloudFront uses optional, best-effort CloudFront Function logs in us-east-1. Records can arrive late. These records exclude raw URLs, IPs, cookies and raw user agents. An older app may require a redeploy to add the necessary object metadata. The Devices view shows the latest observation for identified devices within the sample. Audit lists changes separately. See [setup](setup.md) for retention and opt-out settings.
+Public HTML on CloudFront uses optional, best-effort CloudFront Function logs in us-east-1. Records can arrive late. These records exclude raw URLs, IPs, cookies and raw user agents. The Devices view shows the latest observation for identified devices within the sample. Audit lists changes separately. See [setup](setup.md) for retention and opt-out settings.
 
 ## Shares
 

@@ -13,28 +13,12 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 )
 
-func TestReleaseOrder(t *testing.T) {
-	rows := []model.App{
-		{Version: "b", UpdatedAt: 42},
-		{Version: "d", UpdatedAt: 41, ReleaseNumber: 4},
-		{Version: "a", UpdatedAt: 42},
-		{Version: "c", UpdatedAt: 43},
-	}
-	numberReleases(rows)
-	for i, want := range []string{"d", "c", "b", "a"} {
-		if rows[i].Version != want || rows[i].ReleaseNumber != 4-i {
-			t.Fatalf("wrong order or renumbered a release: %+v", rows)
-		}
-	}
-}
-
-func TestLegacyReleaseNumbers(t *testing.T) {
-	// Old release records use Go field names. Live apps and events use JSON names.
+func TestNumberedReleases(t *testing.T) {
 	const history = `{"Items":[
-		{"Version":{"S":"old"},"UpdatedAt":{"N":"1"},"Function":{"S":"site:1"}},
-		{"Version":{"S":"new"},"UpdatedAt":{"N":"2"},"Function":{"S":"site:2"}}
+		{"Version":{"S":"old"},"ReleaseNumber":{"N":"1"},"UpdatedAt":{"N":"1"},"Function":{"S":"site:1"}},
+		{"Version":{"S":"new"},"ReleaseNumber":{"N":"2"},"UpdatedAt":{"N":"2"},"Function":{"S":"site:2"}}
 	]}`
-	app := `{"slug":{"S":"site"},"access":{"S":"me"},"version":{"S":"new"}}`
+	app := `{"slug":{"S":"site"},"access":{"S":"me"},"version":{"S":"new"},"releaseNumber":{"N":"2"}}`
 	queries := 0
 	transport := fakeHTTP(func(r *http.Request) (*http.Response, error) {
 		var in struct {
@@ -77,16 +61,12 @@ func TestLegacyReleaseNumbers(t *testing.T) {
 	if err != nil || status.(model.App).ReleaseNumber != 2 {
 		t.Fatalf("status: %v %v", status, err)
 	}
-	index := releaseIndex{}
-	before := queries
-	for version, want := range map[string]int{"old": 1, "new": 2, "missing": 0} {
-		var number int
-		if err := index.resolve(ctx, &c, "site", version, &number); err != nil || number != want {
-			t.Fatalf("lookup for %q: %d %v", version, number, err)
-		}
+	if queries != 0 {
+		t.Fatal("list and status queried release history")
 	}
-	if queries != before+1 {
-		t.Fatalf("%d lookups for one app", queries-before)
+	rows, err := c.releases(ctx, "site")
+	if err != nil || len(rows) != 2 || rows[0].ReleaseNumber != 2 || rows[1].ReleaseNumber != 1 {
+		t.Fatalf("releases: %+v %v", rows, err)
 	}
 	for _, target := range []string{"old", "#1", "1"} {
 		got, err := c.rollback(ctx, status.(model.App), target)

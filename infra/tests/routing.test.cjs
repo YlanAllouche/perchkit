@@ -17,6 +17,7 @@ test("public HTML logs omit raw viewer and URL data", () => {
   const nav = vm.runInNewContext(fs.readFileSync(__dirname + "/../terraform/navigation.js","utf8")+";handler", {console:{log: line=>logs.push(line)}});
   const response = {statusCode:200,headers:{
     "x-amz-meta-perchkit-app":{value:"site"},
+    "x-amz-meta-perchkit-release":{value:"3"},
     "x-amz-meta-perchkit-version":{value:"20261230-ABC"},
     "content-type":{value:"text/html; charset=utf-8"}
   }};
@@ -25,6 +26,7 @@ test("public HTML logs omit raw viewer and URL data", () => {
   response.headers["content-type"].value="text/css";
   nav({request,response});
   assert.equal(logs.length,1);
+  assert.equal(JSON.parse(logs[0].slice("PK_NAV ".length)).releaseNumber, 3);
   assert.ok(!logs[0].includes("private"));
   assert.ok(logs[0].includes("Firefox"));
 });
