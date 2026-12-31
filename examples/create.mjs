@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
 const templates = {
+  invite: ['perchkit.json', 'api/index.mjs', 'public/index.html', 'public/invite.css', 'public/invite.js'],
   blog: ['perchkit.json', 'api/index.mjs', 'public/index.html', 'public/journal.css', 'public/journal.js', 'public/markdown.js'],
   birthday: ['perchkit.json', 'api/index.mjs', 'public/index.html', 'public/party.css', 'public/party.js'],
   react: ['perchkit.json', 'index.html', 'api/index.ts', 'src/main.tsx', 'src/style.css', 'package.json',
@@ -11,7 +12,7 @@ const templates = {
 
 const [template, destination, ...extra] = process.argv.slice(2)
 if (!Object.hasOwn(templates, template) || !destination || extra.length) {
-  console.error('Usage: node examples/create.mjs <blog|birthday|react> <new-directory>')
+  console.error('Usage: node examples/create.mjs <invite|blog|birthday|react> <new-directory>')
   process.exit(1)
 }
 
