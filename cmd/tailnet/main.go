@@ -1,4 +1,4 @@
-// Command tailnet serves Perchkit apps on a Tailscale node or legacy HTTPS Services.
+// Command tailnet serves Perchkit apps on a Tailscale node.
 // Run on an existing trusted host with an AWS profile or instance role.
 package main
 
@@ -32,23 +32,16 @@ func main() {
 	}
 }
 
-// Use one process and persistent state directory per hostname. A deployment
-// using PERCHKIT_SERVICES keeps its existing Service advertisements.
+// Use one process and persistent state directory per hostname.
 type listenerConfig struct {
-	mode, node, state, mount, profile, services, adminService, funnel string
+	mode, node, state, mount, profile, funnel string
 }
 
 var nodeLabel = regexp.MustCompile("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
 
 func (c listenerConfig) validate() error {
-	if c.mode == "" && c.services != "" {
-		if c.mount != "" {
-			return errors.New("use service mappings for legacy Services")
-		}
-		return nil
-	}
-	if !nodeLabel.MatchString(c.node) || c.state == "" || c.services != "" || c.adminService != "" {
-		return errors.New("set PERCHKIT_NODE and a unique TS_STATE_DIR, and unset Service mappings for node mode")
+	if !nodeLabel.MatchString(c.node) || c.state == "" {
+		return errors.New("set PERCHKIT_NODE and a unique TS_STATE_DIR")
 	}
 	switch c.mode {
 	case "management":
@@ -75,11 +68,11 @@ func (c listenerConfig) matches(host string) bool {
 }
 
 func run(ctx context.Context) error {
-	table, bucket, services := os.Getenv("TABLE_NAME"), os.Getenv("BUCKET_NAME"), os.Getenv("PERCHKIT_SERVICES")
+	table, bucket := os.Getenv("TABLE_NAME"), os.Getenv("BUCKET_NAME")
 	c := listenerConfig{
 		mode: os.Getenv("PERCHKIT_MODE"), node: os.Getenv("PERCHKIT_NODE"), state: os.Getenv("TS_STATE_DIR"),
 		mount: os.Getenv("PERCHKIT_MOUNT"), profile: os.Getenv("PERCHKIT_MANAGEMENT_PROFILE"),
-		services: services, adminService: os.Getenv("PERCHKIT_MANAGEMENT_SERVICE"), funnel: os.Getenv("PERCHKIT_FUNNEL"),
+		funnel: os.Getenv("PERCHKIT_FUNNEL"),
 	}
 	if err := c.validate(); err != nil {
 		return err
@@ -94,17 +87,12 @@ func run(ctx context.Context) error {
 	g := gateway.New(cfg, table, bucket)
 	g.Owners = strings.FieldsFunc(os.Getenv("PERCHKIT_OWNERS"), func(r rune) bool { return r == ',' || r == ' ' })
 	g.DisableAnalytics = os.Getenv("PERCHKIT_ANALYTICS") == "off"
-	hostname := c.node
-	if hostname == "" {
-		hostname = "perchkit-gateway"
-	}
-	mixed := c.funnel == "on"
-	if mixed || c.mode == "private" && os.Getenv("PERCHKIT_SUBJECT_KEY_FILE") != "" {
+	if c.mode == "funnel" || c.mode == "private" && os.Getenv("PERCHKIT_SUBJECT_KEY_FILE") != "" {
 		if err := configureMixed(g); err != nil {
 			return err
 		}
 	}
-	srv := &tsnet.Server{Hostname: hostname, Dir: c.state}
+	srv := &tsnet.Server{Hostname: c.node, Dir: c.state}
 	defer srv.Close()
 	lc, err := srv.LocalClient()
 	if err != nil {
@@ -126,83 +114,37 @@ func run(ctx context.Context) error {
 			}
 		}()
 	}
-	if services != "" {
-		for _, mapping := range strings.Split(services, ",") {
-			service, mount, dedicated := strings.Cut(strings.TrimSpace(mapping), "=")
-			if service == "" || dedicated && mount == "" {
-				return errors.New("invalid service mapping")
-			}
-			// TCP forwarding preserves a WhoIs mapping for the real peer. Never take
-			// an identity from a client-controlled Host or X-Forwarded-* header.
-			ln, err := srv.ListenService("svc:"+service, tsnet.ServiceModeTCP{Port: 443, TerminateTLS: true})
-			if err != nil {
-				return err
-			}
-			defer ln.Close()
-			serve(ln, ln.FQDN, appHandler(g, ln.FQDN, lc.WhoIs, service, mount, false), false)
-		}
+	// tsnet keys direct and relayed connections separately. Only the direct
+	// listener can call WhoIs, regardless of any forwarded headers.
+	direct, err := srv.ListenTLS("tcp", ":443")
+	if err != nil {
+		return err
 	}
-	if path := c.profile; c.mode == "" && path != "" {
-		// Use a dedicated private Service. It must never serve app JavaScript
-		// or accept connections via the node's public Funnel listener.
-		service := c.adminService
-		if service == "" {
-			service = "perch-admin"
-		}
-		if service == hostname || strings.ContainsAny(service, ".,=/: ") {
-			return errors.New("management requires a separate private Tailscale Service name")
-		}
-		for _, mapping := range strings.Split(services, ",") {
-			name, _, _ := strings.Cut(strings.TrimSpace(mapping), "=")
-			if strings.EqualFold(name, service) {
-				return errors.New("management service conflicts with an app service")
-			}
-		}
-		ln, err := srv.ListenService("svc:"+service, tsnet.ServiceModeTCP{Port: 443, TerminateTLS: true})
-		if err != nil {
-			return err
-		}
-		defer ln.Close()
-		host := ln.FQDN
-		h, err := management(ctx, host, path, lc.WhoIs, lc.Status)
-		if err != nil {
-			return err
-		}
-		serve(ln, host, h, true)
+	defer direct.Close()
+	name, err := nodeName(srv)
+	if err != nil {
+		return err
 	}
-	if mixed || c.mode != "" {
-		// tsnet keys direct and relayed connections separately. Only the direct
-		// listener can call WhoIs, regardless of any forwarded headers.
-		direct, err := srv.ListenTLS("tcp", ":443")
+	if !c.matches(name) {
+		return errors.New("Tailscale hostname differs from PERCHKIT_NODE, check node state and DNS conflicts")
+	}
+	switch c.mode {
+	case "management":
+		h, err := management(ctx, name, c.profile, lc.WhoIs, lc.Status)
 		if err != nil {
 			return err
 		}
-		defer direct.Close()
-		name, err := nodeName(srv)
+		serve(direct, name, h, true)
+	case "private":
+		serve(direct, name, appHandler(g, name, lc.WhoIs, c.node, c.mount, false), false)
+	case "funnel":
+		funnel, err := srv.ListenFunnel("tcp", ":443", tsnet.FunnelOnly())
 		if err != nil {
 			return err
 		}
-		if c.mode != "" && !c.matches(name) {
-			return errors.New("Tailscale hostname differs from PERCHKIT_NODE, check node state and DNS conflicts")
-		}
-		switch c.mode {
-		case "management":
-			h, err := management(ctx, name, c.profile, lc.WhoIs, lc.Status)
-			if err != nil {
-				return err
-			}
-			serve(direct, name, h, true)
-		case "private":
-			serve(direct, name, appHandler(g, name, lc.WhoIs, hostname, c.mount, false), false)
-		default:
-			funnel, err := srv.ListenFunnel("tcp", ":443", tsnet.FunnelOnly())
-			if err != nil {
-				return err
-			}
-			defer funnel.Close()
-			serve(direct, name, appHandler(g, name, lc.WhoIs, "", "", true), false)
-			serve(funnel, name, appHandler(g, name, nil, "", "", true), false)
-		}
+		defer funnel.Close()
+		serve(direct, name, appHandler(g, name, lc.WhoIs, "", "", true), false)
+		serve(funnel, name, appHandler(g, name, nil, "", "", true), false)
 	}
 	select {
 	case <-ctx.Done():

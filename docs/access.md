@@ -10,7 +10,7 @@ New apps default to public for operators unless overridden. Delegated creators d
 | link | Anyone with a valid invitation | /name/ with Funnel or /s/name/ on CloudFront |
 | me | Configured owner identities | Private /name/ |
 | team | Approved identities plus owners | Private /name/ |
-| tailnet | Peers with service access | Private /name/ |
+| tailnet | Peers with node access | Private /name/ |
 | tailnet-link | Allowed peers with a grant | Private /name/ |
 | mixed | Anyone, with optional Tailscale identity or invitation | Node /name/ via Funnel or direct Tailscale |
 

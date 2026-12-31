@@ -204,7 +204,7 @@ func TestInvitationLifecycle(t *testing.T) {
 func TestPrivateHostAndOwner(t *testing.T) {
 	g, f := sample("me")
 	r := request("GET", "/party/")
-	id := &Identity{Node: "other", Name: "device", OS: "linux", Service: "shared"}
+	id := &Identity{Node: "other", Name: "device", OS: "linux", Host: "shared"}
 	if g.Serve(t.Context(), r, id).StatusCode != 404 {
 		t.Fatal("unknown node accepted")
 	}
@@ -221,7 +221,7 @@ func TestPrivateHostAndOwner(t *testing.T) {
 	if g.Serve(t.Context(), r, id).StatusCode != 404 {
 		t.Fatal("mismatched host accepted")
 	}
-	id.Service = "celebrate"
+	id.Host = "celebrate"
 	if g.Serve(t.Context(), r, id).StatusCode != 200 || f.key != "releases/party/v1/index.html" {
 		t.Fatal("dedicated app denied")
 	}

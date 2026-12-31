@@ -103,7 +103,7 @@ func nodeName(srv *tsnet.Server) (string, error) {
 	return names[0], nil
 }
 
-func appHandler(g *gateway.Gateway, host string, resolve lookup, service, mount string, mixed bool) http.Handler {
+func appHandler(g *gateway.Gateway, host string, resolve lookup, node, mount string, mixed bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !strings.EqualFold(strings.TrimSuffix(r.Host, ":443"), host) || resolve == nil && !mixed {
 			http.NotFound(w, r)
@@ -117,7 +117,7 @@ func appHandler(g *gateway.Gateway, host string, resolve lookup, service, mount 
 				return
 			}
 			id = peer
-			id.Service, id.Mount = service, mount
+			id.Host, id.Mount = node, mount
 		}
 		if mixed {
 			dispatch(w, r, g.ServeMixed, id)

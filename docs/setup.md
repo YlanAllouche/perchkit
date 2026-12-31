@@ -69,15 +69,13 @@ Supply a single-use tagged `TS_AUTHKEY` from a secret store for enrollment and r
 
 For a dedicated private origin, run a separate private node with `PERCHKIT_NODE=finance` and `PERCHKIT_MOUNT=ledger`, then deploy `ledger` with `--host finance`. Without a mount, private apps share the node by path. Keep the management profile and Funnel disabled on both types of private app node. Check that the node received its intended DNS name. A suffixed name causes startup to fail.
 
-Existing Service deployments can leave `PERCHKIT_MODE` unset and continue using `PERCHKIT_SERVICES=private,finance=ledger` and the optional `PERCHKIT_MANAGEMENT_SERVICE`. Before reusing those names for nodes, review grants targeting Services, stop advertisements and free the names. Do not mix legacy Service settings with node modes.
-
 ## Verification and upkeep
 
 Run `python3 scripts/check-invitation.py` only against a test deployment of the bundled RSVP app. It creates a synthetic answer, exercises replay protection and revokes its test grant. Check for a denial on the direct application origin and an unauthenticated link request. Keep signed links and browser session fragments private.
 
 Set static_activity to false in Terraform to omit public HTML analytics. For dynamic activity set PERCHKIT_ANALYTICS=off in the gateway environment. Reinstall the profile after infrastructure output changes. Records expire using DynamoDB TTL after 30 days for requests and 365 days for audit events. Expiry checks happen on access. CloudFront logs may be delayed or omitted. No application telemetry is sent to the project maintainers.
 
-To decommission, disable publication and stop private hosts. Inventory Lambda versions and release prefixes, export any required data, then explicitly remove retained functions, log groups and bucket contents when ready. Review a Terraform destroy plan before deleting the platform. Remove operator trust, service host approval and local credentials separately.
+To decommission, disable publication and stop private hosts. Inventory Lambda versions and release prefixes, export any required data, then explicitly remove retained functions, log groups and bucket contents when ready. Review a Terraform destroy plan before deleting the platform. Remove operator trust, node access and local credentials separately.
 
 ## Host the private management API and dashboard
 

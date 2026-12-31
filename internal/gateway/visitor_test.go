@@ -35,7 +35,7 @@ func TestMixedListenerIsExplicit(t *testing.T) {
 			}
 		}
 	}
-	for _, id := range []*Identity{{UserID: "99"}, {Node: "n", Mount: "party"}, {Node: "n", Service: "private"}} {
+	for _, id := range []*Identity{{UserID: "99"}, {Node: "n", Mount: "party"}, {Node: "n", Host: "private"}} {
 		if got := g.ServeMixed(t.Context(), r, id); got.StatusCode != 404 {
 			t.Fatal("accepted incomplete or private service identity on mixed ingress")
 		}

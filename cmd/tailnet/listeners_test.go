@@ -71,11 +71,6 @@ func TestNodeRoles(t *testing.T) {
 		if !c.matches("perch.tail.ts.net") || c.matches("perch-1.tail.ts.net") {
 			t.Fatal("hostname check")
 		}
-		c.services = "perch"
-		if c.validate() == nil {
-			t.Fatal("allowed service on dedicated node")
-		}
-		c.services = ""
 		c.funnel, c.profile = "on", "profile.json"
 		if c.validate() == nil {
 			t.Fatal("allowed management on public node")
@@ -95,8 +90,5 @@ func TestNodeRoles(t *testing.T) {
 	base.mount = "notes"
 	if base.validate() != nil {
 		t.Fatal("private mount rejected")
-	}
-	if (listenerConfig{services: "perch,finance=ledger", profile: "profile.json", funnel: "on"}).validate() != nil {
-		t.Fatal("legacy configuration rejected")
 	}
 }
