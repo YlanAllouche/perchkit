@@ -21,13 +21,19 @@ The two S3 boxes represent prefixes in **one bucket**. The Go gateway box repres
 
 CloudFront caching is disabled on both origins. Direct S3 public access is blocked. The HTTP API endpoint is reachable over the internet. The gateway checks a secret header supplied by the distribution before dispatch. Rejected requests can still incur costs.
 
+## Mixed access and private management
+
+A single online Go gateway can also listen on the Tailscale node hostname. At `/blog/` the same address works for external readers over Funnel and for authors connecting directly through Tailscale. Only the direct listener resolves the peer with WhoIs. The gateway passes verified roles, an app-scoped account identifier and an optional invitation to the Lambda. The backend checks the role before it saves an article. Anonymous visitors can read the blog.
+
+The management dashboard and API run on a separate private origin on port 9443. The CLI builds locally and sends only the validated output archive. The gateway checks the Tailscale user and app owner before publishing with its own AWS role. An invitation cannot grant deployment rights. See [management](management.md).
+
 ## What stays running
 
-Public delivery uses managed services without an always-on application server. Stored files, retained versions, logs, requests and transfer can still cost money. Private apps need the Tailscale host online. Closing the local dashboard has no effect on either delivery path.
+CloudFront delivery uses managed services without an always-on application server. Stored files, retained versions, logs, requests and transfer can still cost money. Private apps, mixed apps and hosted management need the Tailscale host online. Closing the local dashboard has no effect on either delivery path.
 
 ## What happens during a deploy
 
-The Go CLI builds locally, stages a version in [S3](s3.md), publishes a Lambda version when needed and updates the current app in DynamoDB. Public apps also get a copy under the public prefix. Rollback selects retained files and code while preserving current access and app data. The dashboard reads through the same CLI using the local operator identity.
+The Go CLI builds locally, stages a version in [S3](s3.md), publishes a Lambda version when needed and updates the current app in DynamoDB. Public apps also get a copy under the public prefix. Rollback selects retained files and code while preserving current access and app data. The local dashboard reads through the CLI using its active profile.
 
 ## From source to runtime
 

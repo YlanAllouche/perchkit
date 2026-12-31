@@ -4,25 +4,27 @@
 
 ## How it works
 
-[Set up Perchkit](docs/setup.md) once in your AWS account. Deploy an HTML file or a folder and the CLI prints its URL. Deploy again under the same name to update the app.
+An operator [sets up Perchkit](docs/setup.md) once in AWS. Deploy an HTML file or a prebuilt site and the CLI prints its URL. Deploy again under the same name to update the app. Add a Lambda API when you need server-side logic.
 
-**New apps are public by default** unless your profile overrides it. Share a public URL, issue a revocable [invite link](docs/access.md), or restrict access to Tailscale. Updates keep the existing audience unless you change it.
+With the standard operator profile, **new apps are public by default**. Share a public URL, issue a revocable [invite link](docs/access.md), or restrict access to Tailscale. Updates keep the existing audience unless you change it.
 
 <picture>
   <source media="(max-width: 635px)" srcset="docs/images/visitors-phone.svg">
   <img src="docs/images/visitors.svg" alt="CloudFront serves public pages and invitation links. An online Tailscale host checks private access, optionally requiring an invitation too. A private app can use a shared path or a dedicated hostname.">
 </picture>
 
-Public apps share a CloudFront hostname. Only put apps you trust together on the same browser origin. Private apps need a [Tailscale gateway](docs/setup.md#optional-tailnet-gateway) that stays online.
+Public apps share a CloudFront hostname. Private apps need a [Tailscale gateway](docs/setup.md#optional-tailnet-gateway) that stays online. Only share a hostname between mutually trusted apps.
 
 ## Publish a page
+
+Use a local AWS operator profile or [connect over Tailscale](#connect-over-tailscale) without AWS credentials.
 
 ### 1. Install the CLI
 
 On Linux or macOS, download and run the [installer](docs/install.md).
 
 ```sh
-curl -fsSLo install-perchkit.sh https://raw.githubusercontent.com/YlanAllouche/perchkit/v0.1.0/install.sh
+curl -fsSLo install-perchkit.sh https://raw.githubusercontent.com/YlanAllouche/perchkit/v0.2.0/install.sh
 sh install-perchkit.sh
 export PATH="$HOME/.local/bin:$PATH"
 ```
@@ -41,7 +43,7 @@ printf '%s\n' '<h1>Hello from Perchkit</h1>' > hello-perch.html
 perchkit deploy hello-perch.html --dry-run
 ```
 
-The dry run lists the files locally without AWS credentials. It uploads nothing and starts no preview server. To see this page, open `hello-perch.html` in your browser. For projects with a build command, add `--no-build` to skip it.
+A dry run lists files locally without uploading them or starting a server. Open `hello-perch.html` in your browser to preview it. Use `--no-build` to skip project build commands.
 
 ### 4. Publish
 
@@ -102,9 +104,20 @@ perchkit deploy examples/clock --name demo-clock --access public
 
 Open the URL ending in `/demo-clock/` and click **Check again**. The page calls `./api/time` to get the current time from [a Lambda handler](examples/clock/api/index.ts). Only the API request runs your handler.
 
+### Collect dinner RSVPs
+
+Have the operator [enable app data](docs/setup.md) for an unused name such as `demo-rsvp`. From the repository root, deploy the [RSVP example](examples/rsvp) and issue a separate invitation for each guest.
+
+```sh
+perchkit deploy examples/rsvp --name demo-rsvp --access link
+perchkit share demo-rsvp --recipient guest-1 --expires 7d
+```
+
+The example saves one answer per invitation in DynamoDB. Anyone with the same valid link can reopen the saved answer. App data persists by default, even after the invitation expires.
+
 ## What runs on AWS?
 
-CloudFront serves public files directly. Perchkit’s gateway runs in Lambda for internet invitations and API calls, and on your Tailscale host for private requests. The diagram uses the clock’s default name, `clock`.
+CloudFront serves public files directly and sends invitations and API calls to the gateway Lambda. Private requests go through your Tailscale host. The diagram uses the clock’s default name, `clock`.
 
 <picture>
   <source media="(max-width: 635px)" srcset="docs/images/requests-phone.svg">
@@ -113,8 +126,46 @@ CloudFront serves public files directly. Perchkit’s gateway runs in Lambda for
 
 [Follow a request through AWS and Tailscale](docs/architecture.md) · [What stays running](docs/architecture.md#what-stays-running) · [From source to runtime](docs/architecture.md#from-source-to-runtime)
 
+## Connect over Tailscale
+
+Install the CLI above and follow the [creator guide](docs/management.md).
+
+On a personal Tailscale device, set `MANAGEMENT_HOST` to the private dashboard and API address supplied by your operator, such as `gateway.example.ts.net:9443`. If you have an operator profile, point `PERCHKIT_CONFIG` at a new file first.
+
+```sh
+perchkit connect "$MANAGEMENT_HOST"
+perchkit whoami
+```
+
+The gateway uses the operator’s AWS IAM role, so creators need no AWS credentials. Admins grant creation rights to trusted users and can manage every app. Delegated creators own their apps, which default to private access (`me`).
+
+**Mixed access is internet-facing.** With Funnel enabled, `--access mixed` serves public files at `/slug/` on one shared hostname. Direct Tailscale visitors can use the same URL with their Tailscale identity. Enforce permissions in the app’s API. Management stays private. For private access that also requires an invitation, use `tailnet-link`.
+
+### Start from an example
+
+The [React + Vite starter](examples/react) pairs a static page with a Lambda time API. It needs no server-side rendering. From the repository root, create a project with Node.js 24 or later.
+
+```sh
+node examples/create.mjs react demo-react
+npm --prefix demo-react ci
+```
+
+Build locally and inspect the files.
+
+```sh
+perchkit deploy demo-react --access me --dry-run
+```
+
+With permission to create apps, deploy the same build on the shared private host.
+
+```sh
+perchkit deploy demo-react --access me --no-build
+```
+
+Try the [blog](examples/blog) for public reading and organizer-only publishing, or the [birthday app](examples/birthday) for one reply per invitation. Both use mixed access and need app data permissions. See the [example guide](docs/examples.md) and optional [JS/TS SDK](sdk/) for identity, forms and records.
+
 ## Guides
 
-[Install](docs/install.md) · [Build an app](docs/apps.md) · [Access and invitations](docs/access.md) · [Local dashboard](docs/dashboard.md) · [AWS and Tailscale setup](docs/setup.md)
+[Install](docs/install.md) · [Build an app](docs/apps.md) · [Access and invitations](docs/access.md) · [Dashboard](docs/dashboard.md) · [AWS and Tailscale setup](docs/setup.md) · [Agent guide](llms.txt) · [Roadmap](ROADMAP.md)
 
 [Apache-2.0](LICENSE)
