@@ -15,6 +15,7 @@ tailnet:
 	$(GO) build -o bin/perchkit-tailnet ./cmd/tailnet
 
 test:
+	sh scripts/test-install.sh
 	$(GO) test ./...
 	node --test infra/tests/*.test.cjs internal/store/*.test.mjs examples/rsvp/*.test.mjs
 
