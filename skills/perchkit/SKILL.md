@@ -50,6 +50,14 @@ With `mixedUrl`, public, link and mixed apps use the default Funnel hostname at 
 
 Use `viewer()` from `sdk/client.mjs` for mixed UI hints. Authorize API actions in Lambda using `identity(event)` from `sdk/server.mjs`. A link identifies a grant, and a direct Tailscale connection may identify an account. Visitor and organizer roles confer no management permissions. In mixed and private backends with a subject key, check `visitor.owner` for the assigned app owner or `visitor.creator` for an enabled creator grant. A creator check covers all current and future creators. Use `visitor.organizer` for the existing mixed organizer policy. Keep checks server-side and return only the UI permissions needed. For existing projects, check the bundled SDK supports the flags before using them.
 
+## Chat and social previews
+
+For links people will share in chat, check what the exact path returns to an anonymous visitor without JavaScript. Treat the preview as public even when the intended audience is private.
+
+- For public and mixed pages, put a short, accurate title and description in the initial HTML and Open Graph tags. Use a clean public URL and, if appropriate, an absolute URL for a publicly readable preview image. Keep guest names, private event details, invitation tokens and error messages out of the card.
+- For `/SLUG/i#SECRET`, the initial HTTP request reaches the gateway at `/SLUG/i` without the fragment. A crawler may see only “Invitation” or no card. App metadata only affects the app page. Preserve the full link for guests. Never paste a real invitation into a preview checker.
+- Keep private pages private. Verify the public HTML and image anonymously where available. For an invitation, inspect the gateway path without a fragment. Use a synthetic grant for any session test.
+
 ## RSVP with a private guest list
 
 - Start from `node examples/create.mjs birthday NEW_DIR` in the matching Perchkit checkout. Choose an unused slug. Before its first deployment, check with the operator that the slug has a data role in `apps_with_data`. An admin deploys the reserved slug first. A hostname does not grant storage.
